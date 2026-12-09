@@ -1,0 +1,84 @@
+@import "tailwindcss";
+@import "elastic-ui/tokens.css";
+
+@source "../node_modules/elastic-ui/dist";
+
+@font-face {
+  font-family: "Excalifont";
+  src: url("./assets/fonts/excalifont.woff2") format("woff2");
+  font-display: swap;
+}
+
+/*
+ * Neutral flat identity inspired by Kolmi's monochrome tone scale, deliberately free of a fixed
+ * brand accent: depth comes from surface steps rather than shadows or decorative borders.
+ */
+:root {
+  color-scheme: light dark;
+
+  --color-accent: light-dark(#18181b, #f4f4f5);
+  --color-accent-hover: light-dark(#3f3f46, #d4d4d8);
+  --color-accent-subtle: light-dark(#e9e9eb, #18181b);
+  --color-accent-fg: light-dark(#ffffff, #0a0a0a);
+
+  --color-bg: light-dark(#f8f7f4, #0d0d0c);
+  --color-bg-subtle: light-dark(#f3f2ee, #131311);
+  --color-bg-muted: light-dark(#efeee9, #1a1a18);
+  --color-bg-inset: light-dark(#e6e4dd, #222220);
+  --color-surface-sunk: light-dark(#e1dfd7, #151513);
+  --color-surface-raised: light-dark(#ffffff, #272724);
+
+  --color-fg: light-dark(#1d1d1b, #f5f4f0);
+  --color-fg-secondary: light-dark(#52524c, #a8a89f);
+  --color-fg-muted: light-dark(#6c6c63, #8e8e85);
+  --color-fg-faint: light-dark(#a4a499, #5e5e57);
+
+  --color-border: light-dark(#e0ded6, #262623);
+  --color-border-strong: light-dark(#d1cfc5, #353531);
+
+  --code-bg: var(--color-bg-muted);
+  --page-header-bg: var(--color-bg);
+  --button-bg: var(--color-bg-inset);
+  --button-fg: var(--color-fg);
+  --button-bg-hover: var(--color-surface-sunk);
+
+  /* Neutral mist for active AI streaming without forcing a brand hue. */
+  --aurora-1: light-dark(oklch(0.62 0.01 90 / 0.45), oklch(0.75 0.01 90 / 0.4));
+  --aurora-2: light-dark(oklch(0.52 0.01 90 / 0.45), oklch(0.66 0.01 90 / 0.4));
+  --aurora-3: light-dark(oklch(0.72 0.01 90 / 0.45), oklch(0.82 0.01 90 / 0.35));
+  --aurora-4: light-dark(oklch(0.45 0.01 90 / 0.4), oklch(0.58 0.01 90 / 0.35));
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+html, body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Centered one-scene-per-screen snap mode (adapted from Kolmi Routes) */
+html.od-snap {
+  scroll-snap-type: y mandatory;
+}
+
+html.od-snap [data-snap] {
+  scroll-margin-top: 3.5rem;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+@keyframes od-arrive {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.od-arrive {
+  animation: od-arrive 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .od-arrive { animation: none; }
+}

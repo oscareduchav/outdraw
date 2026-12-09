@@ -1,28 +1,19 @@
-# AGENTS.md
+# Repository Guidelines (`outdraw`)
 
-Workspace for **outdraw**, an OpenUI smart whiteboard driven by configurable input harnesses (classroom microphone, Discord Activity, chat or external agents) for visualizing and teaching live.
+## Language & Communication
 
-## What's here
+- Write all code, comments, documentation, commit messages, PRs, and issues in **English**.
+- Maintain [README.md](README.md) and [README.es.md](README.es.md) together when changing setup, features, or architecture.
 
-- `README.md` and `README.es.md`: project overview and quick links.
-- `ROADMAP.md`: next milestones, open scope and completed imports.
-- `prototypes/`: working local HTML prototypes imported as baselines (`clase-viva.html`, `hablas-y-se-genera.html`).
-- `docs/`: verified prior art (`prior-art.md`), distilled whiteboard/GenUI research (`research.md`) and decision log (`DECISIONS.md`).
+## Scope & Hygiene
 
-## Working here
+- This repository is private while exploring **outdraw** for Burn The Chat (Track 3: Playing with Fire / Wildcard).
+- Keep the visual identity **flat, clean, and warm-neutral** (`--color-bg`..`--color-surface-raised`, monochrome accent tokens in [src/style.css](src/style.css)); never bake in a strong brand accent color because `outdraw` adapts to any host context (classroom, Discord, live pitch).
+- **Never** commit secrets, API keys, `.env`, local machine filesystem paths, or personal notes.
+- Only cite verified URLs, repositories, packages, and checks that were actually observed in the current workspace or tool outputs.
 
-This repository currently holds HTML prototypes and Markdown documentation only. No build step or test suite is configured yet.
+## Architecture & Commands
 
-Open any file in `prototypes/` directly in a browser or serve locally:
-
-```bash
-python3 -m http.server 8080
-```
-
-## Rules
-
-- Keep everything in English (code, comments, docs and commits), except `README.es.md`. Edit both README files in the same commit when changing overview claims.
-- Use Conventional Commits with no co-author or AI attribution lines.
-- Never commit secrets, tokens, local filesystem paths, hostnames or private infrastructure details. Machine-specific setup goes in `LOCAL.md` (gitignored).
-- Document only what actually exists in the repository today; proposals and unconfirmed directions go in `docs/DECISIONS.md` under `## Open` as questions.
-- Keep `ROADMAP.md` in sync with code or prototype changes.
+- Frontend: Vite + Vue 3 + `@openuidev/vue-lang` + `elastic-ui` (vendored in `vendor/`) + `@excalidraw/excalidraw` (lazy React bridge in [src/lib/excalidraw/mountExcalidraw.js](src/lib/excalidraw/mountExcalidraw.js)).
+- Backend: Express server in [server/index.js](server/index.js) serving `/api/board/stream`, `/api/image-search`, `/api/memes/match`, and `/api/memes/templates`.
+- Check changes after edits with `npm test` and `npm run build`. Keep [ROADMAP.md](ROADMAP.md) aligned with implemented behavior.

@@ -9,41 +9,54 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a>
+  <a href="README.md">English</a> · <a href="docs/packs.md">Packs UI</a> · <a href="ROADMAP.md">Roadmap</a>
 </p>
 
-> **Estado: prototipos e investigación.** Este repositorio reúne hoy los prototipos HTML ya creados, la evaluación técnica previa y las decisiones abiertas. Todavía no hay aplicación unificada construida aquí.
+> **Estado: aplicación base funcional.** Hoy `outdraw` corre como una app Vue 3 + OpenUI Lang (`@openuidev/vue-lang`) + Express con tres packs UI combinables (`elastic`, `excali`, `genz`), resolución de imágenes reales de internet (`WebImage`), vistas `Centrado` y `Canvas`, captura de micrófono en navegador y streaming SSE con respaldo local sin configuración.
 
 ## Qué es outdraw
 
-La mayoría de interfaces generativas viven dentro de un hilo de mensajes lineal. Cuando alguien explica un tema en clase o un grupo habla en una llamada, el chat esconde la estructura compartida. **outdraw** plantea una superficie espacial viva con OpenUI y dibujo, separando el **lienzo visual** del **harness** que lo alimenta (micrófono, llamada de Discord o bus de agentes) y de las opciones activas (prompt, modelo y componentes).
+La mayoría de interfaces generativas viven dentro de un hilo de mensajes lineal. Cuando alguien explica un tema en clase o un grupo habla en una llamada, el chat esconde la estructura compartida. **outdraw** convierte esa superficie en un lienzo visual en vivo con OpenUI y dibujo, separando el **tablero** del **harness** que lo alimenta (micro del navegador, Discord Activity prevista + bot de voz o guion de presentación) y cinco ejes independientes.
 
 ## Cómo funciona
 
 | Capa | Papel | Estado actual |
 |---|---|---|
-| **Pizarra visual** | Lienzo espacial + diagramas, tarjetas, gráficos y esquemas OpenUI en vivo | Prototipado en `prototypes/` (`Clase viva` y `Hablas y se genera`) |
-| **Harness de entrada** | Fuente intercambiable que alimenta la sesión (micro de clase, Discord Activity + bot de voz opcional, relé WebSocket) | Evaluado en [docs/prior-art.md](docs/prior-art.md); sin conectar aún |
-| **Ejes configurables** | **Modo** (`visualizador` vs. `profe`), **pack de UI** (`elastic`, `excali`, `genz`), **disposición** (bloques `centrado` estilo rutas de Kolmi vs. `canvas` espacial) y **asiduidad / nivel** | Definido en [docs/DECISIONS.md](docs/DECISIONS.md); sin conectar aún |
+| **Pizarra visual** | Estética neutra monocroma con vista **Centrado** (escenas scroll-snap a pantalla completa) y **Canvas** (muro espacial con zoom) | Implementado en [src/App.vue](src/App.vue), [SceneCentered.vue](src/components/SceneCentered.vue), [SceneCanvas.vue](src/components/SceneCanvas.vue) |
+| **Packs UI** | Catálogos OpenUI Lang combinables: **Elastic** (`elastic-ui` + Rough.js `ink`), **Excalidraw** (`@excalidraw/excalidraw` + Mermaid), **Gen-Z / Memes** (plantillas Imgflip, pegatinas, votaciones, termómetro) y `WebImage` | Implementado en [src/lib/openui/packs/](src/lib/openui/packs/index.js) ([docs/packs.md](docs/packs.md)) |
+| **Imágenes web en vivo** | Cascada `WebImage`: OpenUI Gateway -> Wikipedia PageImages -> Openverse -> Wikimedia Commons | Implementado en [server/imageSearch.js](server/imageSearch.js) y [server/memes.js](server/memes.js) |
+| **Streaming LLM / SSE** | Emite OpenUI Lang en `/api/board/stream` contra cualquier modelo compatible con OpenAI (`LLM_API_KEY`) o generador local | Implementado en [server/index.js](server/index.js), [promptBuilder.js](server/promptBuilder.js), [fallbackOpenUI.js](server/fallbackOpenUI.js) |
+| **Harnesses de entrada** | `SpeechRecognition` en navegador + presets de demo + wrapper inicial de Discord Embedded App SDK | Micro y presets conectados en [src/lib/harnesses/](src/lib/harnesses/audioHarness.js); puente de voz en Discord pendiente |
 
-## Qué hay hoy en el repo
+## Ejes configurables
 
-- **Incluye** [prototypes/clase-viva.html](prototypes/clase-viva.html), un prototipo HTML funcional (*Clase viva*) con Web Speech API (`SpeechRecognition`) y reproducción simulada, seguimiento del guion y tiempos, generación de diapositivas en directo, chivatos para el orador y vista móvil del alumno.
-- **Incluye** [prototypes/hablas-y-se-genera.html](prototypes/hablas-y-se-genera.html), una maqueta visual de voz en directo transformada en gráficos de barras, líneas temporales y tarjetas.
-- **Documenta** el análisis `search-first` de piezas reutilizables (`@openuidev/channels`, `excalidraw/excalidraw`, `discord/embedded-app-sdk`) y trabajo previo en [docs/prior-art.md](docs/prior-art.md).
-- **Reúne** la investigación previa sobre UI generativa bocetada (`Rough.js`, `Excalidraw`, legibilidad de diagramas) y lienzos colaborativos humano-agente en [docs/research.md](docs/research.md).
+1. **Modo:** `Visualizador` (acompañamiento visual silencioso) o `Profe` (notas de guía y comprobación en vivo).
+2. **Packs UI (combinables):** `Elastic`, `Excalidraw`, `Gen-Z / Memes`.
+3. **Disposición:** `Centrado` (una escena por pantalla) o `Canvas` (columnas espaciales con paneo y zoom).
+4. **Asiduidad y nivel:** frecuencia (`Baja`, `Media`, `Continua`) y profundidad (`Simple`, `Técnico`) pasadas al prompt y al generador.
+5. **Harness:** `Micro / Clase`, `Discord` o `Presentación`.
 
-## Probar los prototipos en local
+## Arrancar en local
 
 ```bash
-python3 -m http.server 8080
+npm install
+cp .env.example .env   # opcional: deja LLM_API_KEY vacío para usar el modo SSE local sin API
+npm run dev
 ```
 
-Abre después `http://localhost:8080/prototypes/clase-viva.html` o `http://localhost:8080/prototypes/hablas-y-se-genera.html`.
+Arranca el servidor Express en `http://127.0.0.1:3001` y la web de Vite en `http://localhost:5173`.
+
+## Verificar
+
+```bash
+npm test
+npm run build
+```
 
 ## Documentación
 
-- [docs/prior-art.md](docs/prior-art.md): prototipos existentes, repositorios reutilizables y veredictos OSS (`Excalidraw`, `tldraw`, Discord Activities).
-- [docs/research.md](docs/research.md): investigación destilada sobre UI bocetada en tiempo real, legibilidad y lienzos compartidos tipo Blackboard.
+- [docs/packs.md](docs/packs.md): catálogo detallado de `elastic`, `excali`, `genz` y `WebImage`.
 - [docs/DECISIONS.md](docs/DECISIONS.md): decisiones tomadas y preguntas abiertas.
-- [ROADMAP.md](ROADMAP.md): siguientes pasos para cerrar alcance y empezar la implementación.
+- [docs/prior-art.md](docs/prior-art.md): prototipos existentes, repositorios reutilizables y evaluación OSS (`Excalidraw`, `tldraw`, Discord Activities).
+- [docs/research.md](docs/research.md): investigación previa sobre UI bocetada, legibilidad y lienzos compartidos tipo Blackboard.
+- [ROADMAP.md](ROADMAP.md): hitos completados de la base y siguientes fases de audio en tiempo real y Discord.
