@@ -24,9 +24,9 @@ Most generative UI apps live inside a linear message feed. When a teacher explai
 |---|---|---|
 | **Visual board** | Neutral monochrome board supporting **Centrado** (scroll-snap one scene per screen) and **Canvas** (zoomable spatial wall) | Implemented in [src/App.vue](src/App.vue), [SceneCentered.vue](src/components/SceneCentered.vue), [SceneCanvas.vue](src/components/SceneCanvas.vue) |
 | **UI packs** | Combinable OpenUI Lang catalogs: **Elastic** (`elastic-ui` + Rough.js `ink`), **Excalidraw** (`@excalidraw/excalidraw` + Mermaid), **Gen-Z / Memes** (Imgflip templates, stickers, polls, vibe check), plus shared `WebImage` | Implemented in [src/lib/openui/packs/](src/lib/openui/packs/index.js) ([docs/packs.md](docs/packs.md)) |
-| **Live web visuals** | `WebImage` cascade via OpenUI Gateway -> Wikipedia PageImages -> Openverse -> Wikimedia Commons | Implemented in [server/imageSearch.js](server/imageSearch.js) and [server/memes.js](server/memes.js) |
-| **LLM / SSE stream** | Streams OpenUI Lang over `/api/board/stream` from any OpenAI-compatible model (`LLM_API_KEY`) or local fallback | Implemented in [server/index.js](server/index.js), [promptBuilder.js](server/promptBuilder.js), [fallbackOpenUI.js](server/fallbackOpenUI.js) |
-| **Input harnesses** | Live browser `SpeechRecognition` mic + playback/preset cues + Discord Embedded App SDK wrapper stub | Mic & presets wired in [src/lib/harnesses/](src/lib/harnesses/audioHarness.js); Discord voice bridge pending |
+| **Live web visuals** | `WebImage` occasional lookup via OpenUI Gateway -> Wikipedia PageImages -> Openverse -> Wikimedia Commons | Implemented in [server/imageSearch.js](server/imageSearch.js) and [server/memes.js](server/memes.js) |
+| **LLM / SSE stream** | Streams OpenUI Lang over `/api/board/stream` (`LLM_API_KEY` or fallback), evolving the active scene in place unless topic shifts | Implemented in [server/index.js](server/index.js), [promptBuilder.js](server/promptBuilder.js), [fallbackOpenUI.js](server/fallbackOpenUI.js) |
+| **Input harnesses** | Local Whisper VAD chunked mic (`/api/transcribe`) + live captions + `SpeechRecognition` fallback + presets + Discord stub | Wired in [src/lib/harnesses/](src/lib/harnesses/audioHarness.js); ML turn/topic gate planned in [docs/ml-architecture.md](docs/ml-architecture.md) |
 
 ## Configuration axes
 
@@ -56,6 +56,7 @@ npm run build
 ## Documentation
 
 - [docs/packs.md](docs/packs.md): catalog of `elastic`, `excali`, `genz`, and `WebImage` / meme resolution.
+- [docs/ml-architecture.md](docs/ml-architecture.md): 3-layer ML wake-up gate (`Whisper` -> `Turn/Topic Gate` -> `OpenUI LLM`), 2025–2026 SOTA models, meme RAG reuse, and local/cloud training split.
 - [docs/DECISIONS.md](docs/DECISIONS.md): confirmed architectural decisions and open questions.
 - [docs/prior-art.md](docs/prior-art.md): existing prototypes, reusable repositories and OSS evaluation (`Excalidraw`, `tldraw`, Discord Activities).
 - [docs/research.md](docs/research.md): distilled research on hand-drawn generative UI, diagram legibility and collaborative Blackboard canvases.

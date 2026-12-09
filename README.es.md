@@ -24,9 +24,9 @@ La mayoría de interfaces generativas viven dentro de un hilo de mensajes lineal
 |---|---|---|
 | **Pizarra visual** | Estética neutra monocroma con vista **Centrado** (escenas scroll-snap a pantalla completa) y **Canvas** (muro espacial con zoom) | Implementado en [src/App.vue](src/App.vue), [SceneCentered.vue](src/components/SceneCentered.vue), [SceneCanvas.vue](src/components/SceneCanvas.vue) |
 | **Packs UI** | Catálogos OpenUI Lang combinables: **Elastic** (`elastic-ui` + Rough.js `ink`), **Excalidraw** (`@excalidraw/excalidraw` + Mermaid), **Gen-Z / Memes** (plantillas Imgflip, pegatinas, votaciones, termómetro) y `WebImage` | Implementado en [src/lib/openui/packs/](src/lib/openui/packs/index.js) ([docs/packs.md](docs/packs.md)) |
-| **Imágenes web en vivo** | Cascada `WebImage`: OpenUI Gateway -> Wikipedia PageImages -> Openverse -> Wikimedia Commons | Implementado en [server/imageSearch.js](server/imageSearch.js) y [server/memes.js](server/memes.js) |
-| **Streaming LLM / SSE** | Emite OpenUI Lang en `/api/board/stream` contra cualquier modelo compatible con OpenAI (`LLM_API_KEY`) o generador local | Implementado en [server/index.js](server/index.js), [promptBuilder.js](server/promptBuilder.js), [fallbackOpenUI.js](server/fallbackOpenUI.js) |
-| **Harnesses de entrada** | `SpeechRecognition` en navegador + presets de demo + wrapper inicial de Discord Embedded App SDK | Micro y presets conectados en [src/lib/harnesses/](src/lib/harnesses/audioHarness.js); puente de voz en Discord pendiente |
+| **Imágenes web en vivo** | `WebImage` puntual (cuando el tema pide foto real): OpenUI Gateway -> Wikipedia -> Openverse -> Wikimedia Commons | Implementado en [server/imageSearch.js](server/imageSearch.js) y [server/memes.js](server/memes.js) |
+| **Streaming LLM / SSE** | Emite OpenUI Lang en `/api/board/stream` (`LLM_API_KEY` o respaldo local) evolucionando la escena actual salvo cambio claro de tema | Implementado en [server/index.js](server/index.js), [promptBuilder.js](server/promptBuilder.js), [fallbackOpenUI.js](server/fallbackOpenUI.js) |
+| **Harnesses de entrada** | Micro continuo vía Whisper local (`/api/transcribe` con VAD) + subtítulos en vivo + `SpeechRecognition` + presets + stub de Discord | Conectado en [src/lib/harnesses/](src/lib/harnesses/audioHarness.js); gate ML de disparo planificado en [docs/ml-architecture.md](docs/ml-architecture.md) |
 
 ## Ejes configurables
 
@@ -56,6 +56,7 @@ npm run build
 ## Documentación
 
 - [docs/packs.md](docs/packs.md): catálogo detallado de `elastic`, `excali`, `genz` y `WebImage`.
+- [docs/ml-architecture.md](docs/ml-architecture.md): arquitectura ML en 3 capas (`Whisper` -> `Gate de turno y tema` -> `OpenUI LLM`), SOTA 2025–2026, RAG de memes y reparto local/Colab.
 - [docs/DECISIONS.md](docs/DECISIONS.md): decisiones tomadas y preguntas abiertas.
 - [docs/prior-art.md](docs/prior-art.md): prototipos existentes, repositorios reutilizables y evaluación OSS (`Excalidraw`, `tldraw`, Discord Activities).
 - [docs/research.md](docs/research.md): investigación previa sobre UI bocetada, legibilidad y lienzos compartidos tipo Blackboard.

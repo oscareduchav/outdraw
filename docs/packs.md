@@ -31,7 +31,23 @@ Combines Swiss structural framing (`1px` ink borders, corner metadata tags) with
 
 ## 4. `WebImage` & Server Image Cascade (`server/imageSearch.js`)
 
-Models emit `WebImage(query="...", alt="...", caption="...", frame="editorial")` without needing pre-fetched URLs. `src/components/WebImageCard.vue` resolves `GET /api/image-search?q=...` once (cached in memory) through:
+Models emit `WebImage(query="...", alt="...", caption="...", frame="editorial")` **sparingly** — only when a real photo, map, portrait, or chart is strictly clearer than an `Elastic` diagram or `Excalidraw` sketch (never forced by default on every turn). `src/components/WebImageCard.vue` resolves `GET /api/image-search?q=...` once (cached in memory) through:
 
 1. **OpenUI Gateway (`POST https://api.thesys.dev/v1/search/images`)** when `THESYS_API_KEY` is configured.
 2. **Zero-key fallback cascade:** Wikipedia PageImages (`en.wikipedia.org/w/api.php`) -> Openverse (`api.openverse.org/v1/images/`) -> Wikimedia Commons (`commons.wikimedia.org/w/api.php`), displaying source/author attribution below the image.
+
+## 5. Planned `genz` Expansions & Local Meme Bank
+
+Research across 22 visual UI patterns and internet-native formats identified 8 flat, warm-neutral components queued for `src/lib/openui/packs/genz.js`:
+
+1. **`ThermalReceipt`**: monospaced itemized receipt with perforated edge and `tabular-nums` summary (session recaps, excuse bills).
+2. **`TierList`**: `S`–`F` ranked comparison rows with neutral tonal badges.
+3. **`AlignmentMatrix`**: 2×2 / 3×3 Swiss grid categorizing ideas, tools, or call participants along two axes.
+4. **`IcebergChart`**: tonal surface-to-abyss layered breakdown (`bg-surface-raised` down to `bg-surface-sunk`) with click-to-reveal depth.
+5. **`RetroDialog`**: monochrome Win98/System-7 crisp frame (`alert`, `confirm`, `log`) for punchy call interruptions.
+6. **`BingoCard`**: interactive `3×3` / `4×4` live clickable grid for recurring lecture or call tropes.
+7. **`StarterPack`**: asymmetric bento collage card summarizing an archetype or stack.
+8. **`DmThreadCard`**: compact message-bubble exchange dramatizing two viewpoints.
+
+For memes, planned upgrades replace runtime external URL reliance with a **pre-downloaded local template bank + exact text-slot coordinate JSON** (`[{ x, y, w, h, rot }]` per panel/target) matched via **local semantic RAG** (`EmbeddingGemma` / `Qwen3-Embedding-0.6B`, see [docs/ml-architecture.md](ml-architecture.md)).
+
