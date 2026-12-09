@@ -101,6 +101,7 @@ app.post('/api/board/stream', async (req, res) => {
   const {
     text = '',
     history = [],
+    currentCode = '',
     mode = 'visualizer',
     packs = ['elastic'],
     layout = 'centered',
@@ -125,11 +126,11 @@ app.post('/api/board/stream', async (req, res) => {
       sendSse(res, 'delta', { text: line + '\n' })
       await new Promise((r) => setTimeout(r, 35))
     }
-    sendSse(res, 'done', { source: 'local-fallback', code })
+    sendSse(res, 'done', { source: 'local-fallback', code, newScene: false })
     return res.end()
   }
 
-  const systemPrompt = buildSystemPrompt({ mode, packs, layout, cadence, depth, harness })
+  const systemPrompt = buildSystemPrompt({ mode, packs, layout, cadence, depth, harness, currentCode })
   const contextLines = Array.isArray(history) ? history.slice(-6).join('\n') : ''
   const userMessage = [
     contextLines ? `Recent context:\n${contextLines}\n` : '',
@@ -194,12 +195,16 @@ app.post('/api/board/stream', async (req, res) => {
       }
     }
 
-    sendSse(res, 'done', { source: 'llm', code: full })
+    const trimmed = full.trim()
+    const newScene = /^\/\/\s*@new-scene\b/i.test(trimmed)
+    const cleanCode = trimmed.replace(/^\/\/\s*@new-scene[^\n]*\n?/i, '').trim()
+
+    sendSse(res, 'done', { source: 'llm', code: cleanCode, newScene })
     res.end()
   } catch (err) {
     const code = generateFallbackOpenUI({ text, mode, packs, depth, harness })
     sendSse(res, 'delta', { text: code })
-    sendSse(res, 'done', { source: 'error-fallback', error: err?.message || 'stream-error', code })
+    sendSse(res, 'done', { source: 'error-fallback', error: err?.message || 'stream-error', code, newScene: false })
     res.end()
   }
 })

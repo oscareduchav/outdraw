@@ -21,6 +21,14 @@ test('buildSystemPrompt includes active packs and orthogonal context', () => {
   assert.match(prompt, /MODE = TEACHER/)
   assert.match(prompt, /HARNESS = DISCORD CALL/)
   assert.match(prompt, /WebImage/)
+
+  const contPrompt = buildSystemPrompt({
+    mode: 'visualizer',
+    packs: ['elastic'],
+    currentCode: 'root = Board([h1])\nh1 = Heading("Test")',
+  })
+  assert.match(contPrompt, /CONTINUOUS SPEECH MODE/)
+  assert.match(contPrompt, /@new-scene/)
 })
 
 test('generateFallbackOpenUI emits Board root across all packs and modes', () => {

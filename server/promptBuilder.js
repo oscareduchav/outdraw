@@ -46,6 +46,7 @@ export function buildSystemPrompt({
   cadence = 'medium',
   depth = 'simple',
   harness = 'mic',
+  currentCode = '',
 } = {}) {
   const activePacks = Array.isArray(packs) && packs.length ? packs : ['elastic']
   const componentsSpec = activePacks
@@ -81,6 +82,10 @@ export function buildSystemPrompt({
         ? 'HARNESS = LIVE PITCH: craft bold high-contrast stage visuals that reinforce what the speaker says.'
         : 'HARNESS = CLASSROOM / MIC: build progressive study visuals that make concepts stick.'
 
+  const continuationPrompt = currentCode?.trim()
+    ? `\n## Active board state (CONTINUOUS SPEECH MODE)\nThe user already has this board visible on screen:\n\`\`\`openui\n${currentCode.trim().slice(0, 2600)}\n\`\`\`\nRules while continuing:\n- Stay on the SAME board by default: enrich, refine, add nodes/steps or merge the latest spoken point cleanly into one coherent \`root = Board([...])\` (keep max 3-4 blocks so it stays scannable).\n- ONLY if the speaker clearly moves to a brand new, unrelated topic, put \`// @new-scene\` on the very first line before \`root = Board([...])\`.\n`
+    : ''
+
   return `You are Outdraw, a live visual OpenUI board engine that responds ONLY in valid OpenUI Lang (root = Board(...)) without markdown fences or prose outside OpenUI statements.
 
 ## Syntax rules (OpenUI Lang)
@@ -95,7 +100,7 @@ export function buildSystemPrompt({
 - ${depthPrompt}
 - ${layoutPrompt}
 - ${harnessPrompt}
-
+${continuationPrompt}
 ## Available components
 ${componentsSpec}
 

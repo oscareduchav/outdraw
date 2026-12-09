@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { PanelRight, Send, Trash2 } from '@lucide/vue'
+import { PanelRight, Plus, Send, Trash2 } from '@lucide/vue'
 import BoardToolbar from './components/BoardToolbar.vue'
 import SceneCentered from './components/SceneCentered.vue'
 import SceneCanvas from './components/SceneCanvas.vue'
@@ -28,6 +28,7 @@ const micLevel = ref(0)
 const micError = ref('')
 const lastSubtitle = ref('')
 const streaming = ref(false)
+const forceNewScene = ref(false)
 
 let micSession = null
 let demoTimer = null
@@ -43,24 +44,40 @@ function togglePack(packId) {
   packs.value = normalizePackIds(next)
 }
 
-async function processSpokenTurn(text) {
+async function processSpokenTurn(text, { newScene = false } = {}) {
   const clean = String(text || '').trim()
   if (!clean) return
 
   transcript.value = [...transcript.value, clean]
-  const id = `scene_${++sceneSeq}`
   const currentPacks = [...packs.value]
   const currentMode = mode.value
+  const activeScene = scenes.value[scenes.value.length - 1] || null
+  const shouldStartFresh = newScene || forceNewScene.value || !activeScene
+  forceNewScene.value = false
 
-  const entry = {
-    id,
-    prompt: clean,
-    packs: currentPacks,
-    mode: currentMode,
-    code: '',
-    streaming: true,
+  let targetId
+  let previousCode = ''
+  let bufferedCode = ''
+
+  if (shouldStartFresh) {
+    targetId = `scene_${++sceneSeq}`
+    scenes.value = [
+      ...scenes.value,
+      {
+        id: targetId,
+        prompt: clean,
+        packs: currentPacks,
+        mode: currentMode,
+        code: '',
+        streaming: true,
+      },
+    ]
+  } else {
+    targetId = activeScene.id
+    previousCode = activeScene.code || ''
+    updateScene(targetId, { streaming: true, prompt: clean })
   }
-  scenes.value = [...scenes.value, entry]
+
   streaming.value = true
 
   if (currentMode === 'teacher') {
@@ -80,6 +97,7 @@ async function processSpokenTurn(text) {
       body: JSON.stringify({
         text: clean,
         history: transcript.value.slice(-6),
+        currentCode: shouldStartFresh ? '' : previousCode,
         mode: currentMode,
         packs: currentPacks,
         layout: layout.value,
@@ -110,9 +128,34 @@ async function processSpokenTurn(text) {
         try {
           const payload = JSON.parse(dataLine)
           if (evt === 'delta' && payload.text) {
-            updateScene(id, { code: getScene(id).code + payload.text })
+            bufferedCode += payload.text
+            if (shouldStartFresh) {
+              const cleaned = bufferedCode.replace(/^\/\/\s*@new-scene[^\n]*\n?/i, '')
+              updateScene(targetId, { code: cleaned })
+            }
           } else if (evt === 'done' && payload.code) {
-            updateScene(id, { code: payload.code, streaming: false })
+            if (!shouldStartFresh && payload.newScene) {
+              updateScene(targetId, { streaming: false })
+              const nextId = `scene_${++sceneSeq}`
+              scenes.value = [
+                ...scenes.value,
+                {
+                  id: nextId,
+                  prompt: clean,
+                  packs: currentPacks,
+                  mode: currentMode,
+                  code: payload.code,
+                  streaming: false,
+                },
+              ]
+            } else {
+              updateScene(targetId, {
+                code: payload.code,
+                packs: currentPacks,
+                mode: currentMode,
+                streaming: false,
+              })
+            }
           }
         } catch {
           // Ignore partial chunks.
@@ -120,12 +163,16 @@ async function processSpokenTurn(text) {
       }
     }
   } catch (err) {
-    updateScene(id, {
-      code: `root = Board([c1])\nc1 = Callout("warning", "No pude conectar con /api/board/stream (${err?.message || 'error'}).", "Sin conexión")`,
-      streaming: false,
-    })
+    if (shouldStartFresh) {
+      updateScene(targetId, {
+        code: `root = Board([c1])\nc1 = Callout("warning", "No pude conectar con /api/board/stream (${err?.message || 'error'}).", "Sin conexión")`,
+        streaming: false,
+      })
+    } else {
+      updateScene(targetId, { streaming: false })
+    }
   } finally {
-    updateScene(id, { streaming: false })
+    updateScene(targetId, { streaming: false })
     streaming.value = false
   }
 }
@@ -291,6 +338,19 @@ onBeforeUnmount(() => {
         >
           <Send class="size-3.5" />
           Visualizar
+        </button>
+        <button
+          v-if="scenes.length"
+          type="button"
+          title="La siguiente frase abrirá una escena nueva en vez de actualizar la actual"
+          :class="[
+            'inline-flex items-center gap-1 rounded-[var(--radius-lg)] px-2.5 py-2 text-xs font-medium transition',
+            forceNewScene ? 'bg-fg text-bg' : 'bg-bg-muted text-fg-secondary hover:text-fg',
+          ]"
+          @click="forceNewScene = !forceNewScene"
+        >
+          <Plus class="size-3.5" />
+          Escena
         </button>
         <button
           type="button"
