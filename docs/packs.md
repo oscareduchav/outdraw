@@ -49,5 +49,9 @@ Research across 22 visual UI patterns and internet-native formats identified 8 f
 7. **`StarterPack`**: asymmetric bento collage card summarizing an archetype or stack.
 8. **`DmThreadCard`**: compact message-bubble exchange dramatizing two viewpoints.
 
-For memes, planned upgrades replace runtime external URL reliance with a **pre-downloaded local template bank + exact text-slot coordinate JSON** (`[{ x, y, w, h, rot }]` per panel/target) matched via **local semantic RAG** (`EmbeddingGemma` / `Qwen3-Embedding-0.6B`, see [docs/ml-architecture.md](ml-architecture.md)).
+For memes, planned upgrades follow **Make It Meme** (`makeitmeme.com`) mechanics:
+- **Pre-downloaded local template bank with anchored text-box slots** (`[{ x, y, w, h, rot }]` per panel/character/button, like Make It Meme Studio), so the LLM only fills punchline slots (`slots: [...]`) with zero network latency or broken layouts.
+- **Themed template sub-packs** (Tech/Dev, Gaming, Anime, Classroom) selected via local **semantic RAG** (`EmbeddingGemma` / `Qwen3-Embedding-0.6B`, see [docs/ml-architecture.md](ml-architecture.md)).
+- **Live group reactions** on rendered memes (`Upvote` / `Meh` / `Downvote` and `Same Meme` comparison bursts in Discord calls).
+
 
