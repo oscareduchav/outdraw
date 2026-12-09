@@ -4,12 +4,14 @@ Provisional. Nothing is scheduled.
 
 ## Next
 
-- [ ] **Lock v1 harness and canvas surface**: pick the first live demo input (`Discord Activity` vs. browser mic + presets) and whether the board pairs OpenUI Lang with `excalidraw/excalidraw` or spatial HTML primitives.
-- [ ] **Validate Discord Activity shell (if selected)**: test a minimal `discord/embedded-app-sdk` starter over `cloudflared` in a voice channel, with a standalone browser mode outside Discord so Track 3 reviewers can inspect it anywhere.
-- [ ] **Scaffold OpenUI + canvas app**: connect `@openuidev/react-lang` (or `@openuidev/vue-lang`) with configurable harness presets (input source, prompt, model, interruption level).
-- [ ] **Wire live input harness**: connect microphone (`SpeechRecognition` / STT), Discord channel/voice input, or a WebSocket relay (such as `achega`) to update the board live.
+- [ ] **Pick the starting audio harness**: decide between **browser mic audio first** (`SpeechRecognition` / STT) or **Discord Activity + voice-receiving bot** for v1.
+- [ ] **Scaffold Vue + `elastic-ui` + `@openuidev/vue-lang` board**: set up the live visual board with `Diagram` (`ink` / `roughjs`), progressive animations and configurable harness presets (prompt, model, interruption level).
+- [ ] **Wire live audio -> LLM -> OpenUI loop**: stream spoken transcription continuously into the model and render/update board pieces cleanly without manual prompting.
+- [ ] **Connect Discord Activity shell + voice bot (when Discord harness is active)**: test `discord/embedded-app-sdk` over `cloudflared` in a <25 member test server alongside a voice bot for call audio capture.
 
 ## Done
+
+- [x] **Locked HTML/Vue + `elastic-ui` (`ink`) and audio-first interaction (dropped Excalidraw)** in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 - [x] **Confirmed Track 3 (Playing with Fire / Wildcard) target** after market and live leaderboard gap verification ([docs/DECISIONS.md](docs/DECISIONS.md), [docs/prior-art.md](docs/prior-art.md)).
 - [x] **Initialized private planning and prototype repository** (`AGENTS.md`, `README.md`, `README.es.md`, `.gitignore`).
