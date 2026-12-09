@@ -4,7 +4,7 @@ Provisional. Nothing is scheduled.
 
 ## Next
 
-- [ ] **Lock initial target and track**: decide whether `pizarra` ships as an independent Burn The Chat entry (Track 3 Wildcard) alongside Kolmi (Track 2) and pick the primary demo harness.
+- [ ] **Lock initial target and track**: decide whether `cueboard` ships as an independent Burn The Chat entry (Track 3 Wildcard) alongside Kolmi (Track 2) and pick the primary demo harness.
 - [ ] **Validate Discord Activity shell (if selected)**: test a minimal `discord/embedded-app-sdk` starter over `cloudflared` in a voice channel, with a browser fallback mode outside Discord.
 - [ ] **Scaffold OpenUI + canvas app**: connect `@openuidev/react-lang` (or `@openuidev/vue-lang`) with `excalidraw/excalidraw` / spatial HTML cards and configurable harness presets (input, prompt, model).
 - [ ] **Wire live input harness**: connect microphone (`SpeechRecognition` / STT), Discord channel/voice input, or a WebSocket relay (such as `achega`) to update the board live.

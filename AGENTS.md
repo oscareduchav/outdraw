@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Workspace for **pizarra**, an OpenUI smart whiteboard driven by configurable input harnesses (classroom microphone, Discord Activity, chat or external agents) for visualizing and teaching live.
+Workspace for **cueboard**, an OpenUI smart whiteboard driven by configurable input harnesses (classroom microphone, Discord Activity, chat or external agents) for visualizing and teaching live.
 
 ## What's here
 
