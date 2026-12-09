@@ -24,3 +24,13 @@ Search-first inventory of existing prototypes, reusable repositories and verifie
 | [tldraw/tldraw](https://github.com/tldraw/tldraw) & [tldraw/agent-template](https://github.com/tldraw/agent-template) | Custom (`Other`) / MIT template | 51,797 stars; strong AI agent starter kit (`agent-template`), but `tldraw` SDK production/unwatermarked use requires a commercial license. | **Skip for now** in favor of MIT Excalidraw / OpenUI nodes. |
 | [ysdragon/StreamBot](https://github.com/ysdragon/StreamBot) / [gabrielmaialva33/discord-video-stream](https://github.com/gabrielmaialva33/discord-video-stream) | MIT / Unspecified | Selfbot WebRTC H264/VP8 video streaming workarounds. Discord's official Bot API does not allow Go Live / video streaming from bots, and selfbots violate Discord ToS. | **Reject** (ToS risk and passive non-interactive video). |
 | [SohailElskhawy/ai-live-tutor](https://github.com/SohailElskhawy/ai-live-tutor), [Gaigen/Mutty](https://github.com/Gaigen/Mutty), [hissinger/sync-canvas](https://github.com/hissinger/sync-canvas) | Other / Unspecified | Voice + shared `tldraw` canvas rooms (Gemini Live or LiveKit). None use OpenUI generative components or swappable harnesses. | **Reference only.** |
+
+## 4. Meeting and call AI landscape (checked December 9, 2026)
+
+| Tool / Category | What it actually does | Gap vs. `outdraw` |
+|---|---|---|
+| **Standard Meet/Zoom notetakers** (Krisp, Notta, Meeting.ai) | Transcribe calls and output post-call summaries, bullet notes, or static mind maps (*Visual Notes*). | Focused on meeting minutes after the call, not live visual teaching/accompaniment with OpenUI widgets. |
+| **TalkGraph** (`talkgraph.ai`) | Listens to call/mic audio with speaker diarization and builds a live map of fixed corporate card types (decisions, actions, risks, open questions). | Corporate meeting tracker with rigid card types; no OpenUI interactive components, sketching or tutor dial. |
+| **Zoom AI Companion + Whiteboard / Meet add-ons** (*Whiteboard AI Diagrams*) | Generates sticky notes, flowcharts or mind maps inside Zoom Whiteboard or Meet add-ons from prompts or transcripts. | Tied to Zoom/Google Meet meetings; not portable across Discord calls, classrooms and agent harnesses. |
+| **CoHive** (`cohive.org`) | Local desktop overlay capturing call audio and screen context for private meeting assistance. | Private text/prompt overlay for the user, not a shared visual board. |
+| **Burn The Chat Wildcard bar** (`FormulaBurn` live entry) | Compiles OpenUI Lang expressions and state straight into real Excel/LibreOffice Calc formulas offline. | Shows how literal *"unexpected target / real working demo"* is judged in Wildcard compared to a standard meeting app. |
