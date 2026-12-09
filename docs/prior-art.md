@@ -10,7 +10,8 @@ Search-first inventory of existing prototypes, reusable repositories and verifie
 ## 2. Related existing repositories (reusable pieces)
 
 - [JoseEstevez520/achega](https://github.com/JoseEstevez520/achega) (MIT): small WebSocket relay (`gateway`, `protocol`, `client`) authenticating independent agents (Node, Python, Go, etc.) and forwarding text or OpenUI JSON payloads without inspecting content. Useful as a lightweight input-harness bus.
-- [JoseEstevez520/Kolmi](https://github.com/JoseEstevez520/Kolmi): Vue 3 app using `@openuidev/vue-lang` (`Figure`, `Diagram`, `Chart`, `Steps`, `Artifact`) and `/live/:id` shared note mirroring with follower tracking.
+- [JoseEstevez520/Kolmi](https://github.com/JoseEstevez520/Kolmi): Vue 3 app using `@openuidev/vue-lang` (`Figure`, `Diagram`, `Chart`, `Steps`, `Artifact`, `CodeWalkthrough`) and `/live/:id` shared note mirroring with follower tracking (`frontend/src/lib/openui/catalog.js`).
+- [JoseEstevez520/elastic-ui](https://github.com/JoseEstevez520/elastic-ui): Vue 3 component library already implementing `Diagram`, `Figure`, `DiagramGroup`, `DiagramArea`, `DiagramChip`, `DiagramItem`, `DiagramArrow`, progressive entry animations (`diagram-in`) and hand-drawn `ink` borders powered by `roughjs`.
 - [JoseEstevez520/curio](https://github.com/JoseEstevez520/curio) / [JoseEstevez520/AuraNote](https://github.com/JoseEstevez520/AuraNote): inline contextual OpenUI / generative explanations triggered directly from content rather than a chat box.
 
 ## 3. External ecosystem (`search-first` verdicts)
