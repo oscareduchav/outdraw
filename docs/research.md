@@ -1,6 +1,6 @@
 # Research Notes
 
-Distilled technical findings from earlier Generative UI and sketch-diagram research relevant to **cueboard**.
+Distilled technical findings from earlier Generative UI and sketch-diagram research relevant to **outdraw**.
 
 ## 1. Drawn and sketchy generative UI
 

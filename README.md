@@ -1,7 +1,7 @@
-<h1 align="center">cueboard</h1>
+<h1 align="center">outdraw</h1>
 
 <p align="center">
-  <strong>cueboard turns live speech, Discord calls and agent streams into shared OpenUI boards for visualizing and teaching instead of typing in a chat box.</strong>
+  <strong>outdraw turns live speech, Discord calls and agent streams into shared OpenUI boards for visualizing and teaching instead of typing in a chat box.</strong>
 </p>
 
 <p align="center">
@@ -14,9 +14,9 @@
 
 > **Status: prototyping and research.** This repository currently collects working HTML prototypes, verified ecosystem findings and open architectural decisions. No unified runtime app is built yet.
 
-## What is cueboard?
+## What is outdraw?
 
-Most generative UI apps live inside a linear message feed. When a teacher explains a topic aloud or friends discuss an idea on a call, linear chat hides the shared structure. **cueboard** flips that surface into a live spatial board powered by OpenUI and drawing primitives, decoupling the **visual board** from the **harness** feeding it (microphone, Discord call, or agent bus) and the preset options (prompt, model, and active components).
+Most generative UI apps live inside a linear message feed. When a teacher explains a topic aloud or friends discuss an idea on a call, linear chat hides the shared structure. **outdraw** flips that surface into a live spatial board powered by OpenUI and drawing primitives, decoupling the **visual board** from the **harness** feeding it (microphone, Discord call, or agent bus) and the preset options (prompt, model, and active components).
 
 ## How it works
 

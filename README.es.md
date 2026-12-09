@@ -1,7 +1,7 @@
-<h1 align="center">cueboard</h1>
+<h1 align="center">outdraw</h1>
 
 <p align="center">
-  <strong>cueboard convierte voz en directo, llamadas de Discord y flujos de agentes en pizarras OpenUI compartidas para visualizar y enseñar sin depender de un chat.</strong>
+  <strong>outdraw convierte voz en directo, llamadas de Discord y flujos de agentes en pizarras OpenUI compartidas para visualizar y enseñar sin depender de un chat.</strong>
 </p>
 
 <p align="center">
@@ -14,9 +14,9 @@
 
 > **Estado: prototipos e investigación.** Este repositorio reúne hoy los prototipos HTML ya creados, la evaluación técnica previa y las decisiones abiertas. Todavía no hay aplicación unificada construida aquí.
 
-## Qué es cueboard
+## Qué es outdraw
 
-La mayoría de interfaces generativas viven dentro de un hilo de mensajes lineal. Cuando alguien explica un tema en clase o un grupo habla en una llamada, el chat esconde la estructura compartida. **cueboard** plantea una superficie espacial viva con OpenUI y dibujo, separando el **lienzo visual** del **harness** que lo alimenta (micrófono, llamada de Discord o bus de agentes) y de las opciones activas (prompt, modelo y componentes).
+La mayoría de interfaces generativas viven dentro de un hilo de mensajes lineal. Cuando alguien explica un tema en clase o un grupo habla en una llamada, el chat esconde la estructura compartida. **outdraw** plantea una superficie espacial viva con OpenUI y dibujo, separando el **lienzo visual** del **harness** que lo alimenta (micrófono, llamada de Discord o bus de agentes) y de las opciones activas (prompt, modelo y componentes).
 
 ## Cómo funciona
 
