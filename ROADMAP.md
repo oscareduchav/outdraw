@@ -4,14 +4,14 @@ Provisional. Nothing is scheduled.
 
 ## Next
 
-- [ ] **Pick the starting audio harness**: decide between **browser mic audio first** (`SpeechRecognition` / STT) or **Discord Activity + voice-receiving bot** for v1.
-- [ ] **Scaffold Vue + `elastic-ui` + `@openuidev/vue-lang` board**: set up the live visual board with `Diagram` (`ink` / `roughjs`), progressive animations and configurable harness presets (prompt, model, interruption level).
+- [ ] **Pick the starting audio harness & OpenUI packs**: decide between **browser mic audio first** or **Discord Activity + voice bot**, and choose the canvas surface (HTML/`elastic-ui` `ink` vs. Excalidraw + OpenUI packs such as Class vs. Discord/Memes).
+- [ ] **Scaffold live board + swappable OpenUI packs**: support at least two contrasting OpenUI component libraries (didactic diagrams/steps vs. friends/Discord meme images, polls and playful reactions).
 - [ ] **Wire live audio -> LLM -> OpenUI loop**: stream spoken transcription continuously into the model and render/update board pieces cleanly without manual prompting.
 - [ ] **Connect Discord Activity shell + voice bot (when Discord harness is active)**: test `discord/embedded-app-sdk` over `cloudflared` in a <25 member test server alongside a voice bot for call audio capture.
 
 ## Done
 
-- [x] **Locked HTML/Vue + `elastic-ui` (`ink`) and audio-first interaction (dropped Excalidraw)** in [docs/DECISIONS.md](docs/DECISIONS.md).
+- [x] **Defined audio-first workflow with swappable OpenUI component packs** (including Class vs. Friends/Meme packs) in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 - [x] **Confirmed Track 3 (Playing with Fire / Wildcard) target** after market and live leaderboard gap verification ([docs/DECISIONS.md](docs/DECISIONS.md), [docs/prior-art.md](docs/prior-art.md)).
 - [x] **Initialized private planning and prototype repository** (`AGENTS.md`, `README.md`, `README.es.md`, `.gitignore`).
