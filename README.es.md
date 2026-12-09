@@ -24,7 +24,7 @@ La mayoría de interfaces generativas viven dentro de un hilo de mensajes lineal
 |---|---|---|
 | **Pizarra visual** | Lienzo espacial + diagramas, tarjetas, gráficos y esquemas OpenUI en vivo | Prototipado en `prototypes/` (`Clase viva` y `Hablas y se genera`) |
 | **Harness de entrada** | Fuente intercambiable que alimenta la sesión (micro de clase, Discord Activity + bot de voz opcional, relé WebSocket) | Evaluado en [docs/prior-art.md](docs/prior-art.md); sin conectar aún |
-| **Tres ejes independientes** | **Modo** (`visualizador` vs. `profe`), **pack de UI** (`elastic`, `excali`, `genz`, etc.) y **asiduidad / nivel** | Definido en [docs/DECISIONS.md](docs/DECISIONS.md); sin conectar aún |
+| **Ejes configurables** | **Modo** (`visualizador` vs. `profe`), **pack de UI** (`elastic`, `excali`, `genz`), **disposición** (bloques `centrado` estilo rutas de Kolmi vs. `canvas` espacial) y **asiduidad / nivel** | Definido en [docs/DECISIONS.md](docs/DECISIONS.md); sin conectar aún |
 
 ## Qué hay hoy en el repo
 
