@@ -27,13 +27,50 @@ loadEnvFile()
 const app = express()
 app.use(express.json({ limit: '1mb' }))
 
-app.get('/api/health', (_req, res) => {
+const WHISPER_URL = (process.env.WHISPER_URL || 'http://127.0.0.1:8787').replace(/\/+$/, '')
+
+async function isWhisperReady() {
+  try {
+    const r = await fetch(`${WHISPER_URL}/health`, { signal: AbortSignal.timeout(1200) })
+    return r.ok
+  } catch {
+    return false
+  }
+}
+
+app.get('/api/health', async (_req, res) => {
   res.json({
     ok: true,
     llmConfigured: Boolean(process.env.LLM_API_KEY),
+    whisperReady: await isWhisperReady(),
     imageProvider: process.env.THESYS_API_KEY ? 'thesys+open-fallback' : 'wikipedia+openverse+commons',
   })
 })
+
+app.post(
+  '/api/transcribe',
+  express.raw({ type: ['audio/*', 'application/octet-stream'], limit: '15mb' }),
+  async (req, res) => {
+    const body = req.body
+    if (!body || !Buffer.isBuffer(body) || !body.length) {
+      return res.status(400).json({ error: 'empty-audio' })
+    }
+    const lang = String(req.query.lang || 'es').slice(0, 5)
+    try {
+      const upstream = await fetch(`${WHISPER_URL}/transcribe?lang=${encodeURIComponent(lang)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': req.headers['content-type'] || 'audio/webm' },
+        body,
+        signal: AbortSignal.timeout(20000),
+      })
+      const data = await upstream.json().catch(() => ({}))
+      if (!upstream.ok) return res.status(upstream.status).json(data)
+      res.json(data)
+    } catch (err) {
+      res.status(503).json({ error: err?.message || 'whisper-unreachable' })
+    }
+  },
+)
 
 app.get('/api/image-search', async (req, res) => {
   const q = String(req.query.q || '').trim()

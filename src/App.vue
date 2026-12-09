@@ -24,6 +24,9 @@ const cues = ref([])
 const inputDraft = ref('')
 const marginOpen = ref(false)
 const micActive = ref(false)
+const micLevel = ref(0)
+const micError = ref('')
+const lastSubtitle = ref('')
 const streaming = ref(false)
 
 let micSession = null
@@ -142,28 +145,37 @@ function submitDraft() {
   processSpokenTurn(text)
 }
 
-function toggleMic() {
+async function toggleMic() {
+  micError.value = ''
   if (micActive.value) {
     micSession?.stop()
     micActive.value = false
+    micLevel.value = 0
     interim.value = ''
     return
   }
 
-  micSession = createMicSession({
+  micSession = await createMicSession({
     lang: 'es-ES',
+    onLevel: (lvl) => (micLevel.value = lvl),
     onInterim: (txt) => (interim.value = txt),
     onFinal: (txt) => {
       interim.value = ''
+      lastSubtitle.value = txt
       processSpokenTurn(txt)
     },
     onError: (err) => {
+      micError.value = String(err || 'Error de micrófono')
       cues.value = [{ kind: 'Audio', text: `Micro: ${err}` }, ...cues.value]
       micActive.value = false
+      micLevel.value = 0
     },
-    onStateChange: (on) => (micActive.value = on),
+    onStateChange: (on) => {
+      micActive.value = on
+      if (!on) micLevel.value = 0
+    },
   })
-  micSession?.start()
+  await micSession?.start()
 }
 
 function runDemo() {
@@ -179,6 +191,8 @@ function clearBoard() {
   transcript.value = []
   cues.value = []
   interim.value = ''
+  lastSubtitle.value = ''
+  micError.value = ''
 }
 
 onBeforeUnmount(() => {
@@ -226,6 +240,39 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </main>
+
+    <!-- Live subtitles & mic level pill right above the footer -->
+    <div
+      v-if="micActive || interim || lastSubtitle || micError"
+      class="pointer-events-none fixed inset-x-0 bottom-14 z-20 flex justify-center px-4 pb-1"
+    >
+      <div class="pointer-events-auto flex max-w-2xl items-center gap-2.5 rounded-full border border-border-strong bg-surface-raised/95 px-3.5 py-1.5 text-xs shadow-sm backdrop-blur">
+        <span
+          v-if="micActive"
+          class="inline-flex items-end gap-0.5 h-3.5"
+          title="Nivel de micro"
+        >
+          <span
+            v-for="bar in 4"
+            :key="bar"
+            class="w-0.5 rounded-full bg-fg transition-all duration-75"
+            :style="{ height: `${Math.max(25, Math.min(100, micLevel * 100 * (0.5 + bar * 0.25)))}%` }"
+          />
+        </span>
+        <span v-if="micError" class="font-medium text-red-600 dark:text-red-400">
+          {{ micError }}
+        </span>
+        <span v-else-if="interim" class="italic text-fg-muted">
+          {{ interim }}
+        </span>
+        <span v-else-if="lastSubtitle" class="text-fg">
+          «{{ lastSubtitle }}»
+        </span>
+        <span v-else class="text-fg-faint">
+          Micro abierto — habla normal y al hacer pausa se transcribe…
+        </span>
+      </div>
+    </div>
 
     <!-- Quiet flat bottom audio / cue input bar -->
     <footer class="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-bg/95 backdrop-blur">

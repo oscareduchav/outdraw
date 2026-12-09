@@ -1,7 +1,7 @@
 /**
  * Browser speech + simulated session harness for Outdraw.
- * Keeps audio capture decoupled from the board so Discord voice bots, WebSocket relays,
- * or live browser mics feed the same transcript buffer.
+ * Prefers local Whisper (/api/transcribe with VAD chunking) when available so Chromium/Brave
+ * never hits Google Web Speech blocks or silent timeouts; falls back to SpeechRecognition.
  */
 
 export const DEMO_STREAMS = {
@@ -37,10 +37,165 @@ export function supportsSpeechRecognition() {
   return typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition)
 }
 
-export function createMicSession({ lang = 'es-ES', onInterim, onFinal, onError, onStateChange } = {}) {
+function pickRecorderMime() {
+  if (typeof MediaRecorder === 'undefined') return ''
+  for (const mime of ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4']) {
+    if (MediaRecorder.isTypeSupported(mime)) return mime
+  }
+  return ''
+}
+
+export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onError, onStateChange, onLevel } = {}) {
+  let stopped = false
+  let stream = null
+  let audioCtx = null
+  let meterTimer = null
+  let recorder = null
+  let active = false
+
+  function cleanup() {
+    stopped = true
+    active = false
+    clearInterval(meterTimer)
+    if (recorder && recorder.state !== 'inactive') {
+      try {
+        recorder.stop()
+      } catch {
+        // Ignore stop race.
+      }
+    }
+    recorder = null
+    stream?.getTracks().forEach((t) => t.stop())
+    stream = null
+    audioCtx?.close().catch(() => {})
+    audioCtx = null
+    onLevel?.(0)
+    onStateChange?.(false)
+  }
+
+  async function transcribeBlob(blob) {
+    if (!blob || blob.size < 1800 || stopped) return
+    onInterim?.('Transcribiendo...')
+    try {
+      const res = await fetch(`/api/transcribe?lang=${encodeURIComponent(lang)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': blob.type || 'audio/webm' },
+        body: blob,
+      })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error(err?.error || `HTTP ${res.status}`)
+      }
+      const data = await res.json()
+      const text = String(data?.text || '').trim()
+      onInterim?.('')
+      if (text) onFinal?.(text)
+    } catch (err) {
+      onInterim?.('')
+      onError?.(`Whisper: ${err?.message || 'error'}`)
+    }
+  }
+
+  function startSegment(mimeType, stateRef) {
+    if (stopped || !stream) return
+    const chunks = []
+    const rec = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream)
+    recorder = rec
+    stateRef.spokeInSegment = false
+    stateRef.segmentStartedAt = performance.now()
+
+    rec.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) chunks.push(ev.data)
+    }
+
+    rec.onstop = () => {
+      if (!rec.__hadSpeech || !chunks.length) return
+      const blob = new Blob(chunks, { type: mimeType || 'audio/webm' })
+      transcribeBlob(blob)
+    }
+
+    rec.start(250)
+  }
+
+  return {
+    async start() {
+      if (active) return
+      if (!navigator?.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+        onError?.('Este navegador no permite grabar audio por micrófono.')
+        return
+      }
+      stopped = false
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        })
+      } catch (err) {
+        onError?.(err?.name === 'NotAllowedError' ? 'Permiso de micrófono denegado.' : err?.message || 'mic-error')
+        cleanup()
+        return
+      }
+
+      const mimeType = pickRecorderMime()
+      audioCtx = new AudioContext()
+      const src = audioCtx.createMediaStreamSource(stream)
+      const analyser = audioCtx.createAnalyser()
+      analyser.fftSize = 1024
+      src.connect(analyser)
+      const pcm = new Float32Array(analyser.fftSize)
+
+      const stateRef = {
+        spokeInSegment: false,
+        lastVoiceAt: performance.now(),
+        segmentStartedAt: performance.now(),
+      }
+
+      active = true
+      onStateChange?.(true)
+      startSegment(mimeType, stateRef)
+
+      meterTimer = setInterval(() => {
+        if (stopped || !recorder) return
+        analyser.getFloatTimeDomainData(pcm)
+        let sum = 0
+        for (let i = 0; i < pcm.length; i++) sum += pcm[i] * pcm[i]
+        const rms = Math.sqrt(sum / pcm.length)
+        const level = Math.min(1, rms * 14)
+        onLevel?.(level)
+
+        const now = performance.now()
+        if (rms > 0.015) {
+          stateRef.spokeInSegment = true
+          stateRef.lastVoiceAt = now
+          onInterim?.('Escuchando voz...')
+        }
+
+        const segAge = now - stateRef.segmentStartedAt
+        const silenceAge = now - stateRef.lastVoiceAt
+
+        if (!stateRef.spokeInSegment && segAge > 4000) {
+          const prev = recorder
+          prev.__hadSpeech = false
+          if (prev.state === 'recording') prev.stop()
+          startSegment(mimeType, stateRef)
+        } else if (stateRef.spokeInSegment && (silenceAge > 950 || segAge > 7500)) {
+          const prev = recorder
+          prev.__hadSpeech = true
+          if (prev.state === 'recording') prev.stop()
+          startSegment(mimeType, stateRef)
+        }
+      }, 80)
+    },
+    stop() {
+      cleanup()
+    },
+    isActive: () => active,
+  }
+}
+
+export function createBrowserSpeechSession({ lang = 'es-ES', onInterim, onFinal, onError, onStateChange } = {}) {
   const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)
   if (!SR) {
-    onError?.('SpeechRecognition is not supported in this browser.')
+    onError?.('SpeechRecognition no disponible en este navegador.')
     return null
   }
 
@@ -50,6 +205,7 @@ export function createMicSession({ lang = 'es-ES', onInterim, onFinal, onError, 
   rec.interimResults = true
 
   let active = false
+  let wantActive = false
 
   rec.onstart = () => {
     active = true
@@ -71,21 +227,53 @@ export function createMicSession({ lang = 'es-ES', onInterim, onFinal, onError, 
   }
 
   rec.onerror = (event) => {
-    onError?.(event.error || 'mic-error')
+    const code = event.error || 'mic-error'
+    if (code === 'no-speech') return
+    wantActive = false
+    onError?.(code === 'network' ? 'Brave bloquea Web Speech en la nube; activa Whisper local.' : code)
   }
 
   rec.onend = () => {
     active = false
+    if (wantActive) {
+      setTimeout(() => {
+        if (wantActive && !active) {
+          try {
+            rec.start()
+          } catch {
+            wantActive = false
+            onStateChange?.(false)
+          }
+        }
+      }, 150)
+      return
+    }
     onStateChange?.(false)
   }
 
   return {
     start() {
+      wantActive = true
       if (!active) rec.start()
     },
     stop() {
+      wantActive = false
       if (active) rec.stop()
+      onStateChange?.(false)
     },
     isActive: () => active,
   }
+}
+
+export async function createMicSession(opts = {}) {
+  try {
+    const res = await fetch('/api/health')
+    const data = res.ok ? await res.json() : {}
+    if (data?.whisperReady) {
+      return createWhisperMicSession({ ...opts, lang: (opts.lang || 'es').slice(0, 2) })
+    }
+  } catch {
+    // Fall back cleanly.
+  }
+  return createBrowserSpeechSession(opts)
 }
