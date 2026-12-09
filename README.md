@@ -24,7 +24,7 @@ Most generative UI apps live inside a linear message feed. When a teacher explai
 |---|---|---|
 | **Visual board** | Spatial canvas + OpenUI diagrams, cards, charts and live takeaways | Prototyped in `prototypes/` (`Clase viva` + `Hablas y se genera`) |
 | **Input harness** | Swappable source feeding the session (classroom mic, Discord Activity + optional voice bot, WebSocket agent relay) | Evaluated in [docs/prior-art.md](docs/prior-art.md); not wired yet |
-| **Mode preset** | Simple configuration swapping prompt, model and OpenUI component rules per context | Open scope in [docs/DECISIONS.md](docs/DECISIONS.md) |
+| **Three orthogonal dials** | **Mode** (`visualizer` vs. `teacher`), **UI pack** (`elastic`, `excali`, `genz`, etc.), and **cadence / depth level** | Defined in [docs/DECISIONS.md](docs/DECISIONS.md); not wired yet |
 
 ## What is here today
 
