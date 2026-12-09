@@ -22,24 +22,21 @@ const PACK_SPECS = {
   - Arrow(label?, both?)
 - Chart(label, series: ChartSeries[], variant?: "line" | "bars" | "points", x?: {title, unit}, y?: {title, unit}, caption?)
   - ChartSeries(name, points: {x, y, label?}[], color?)
-- Diagram(label, svg, caption?)
-- WebImage(query, src?, alt, caption?, badge?, credit?, frame?: "editorial" | "sticker" | "polaroid" | "inline-pill")`,
+- Diagram(label, svg, caption?)`,
 
   excali: `
 - SketchDiagram(title, nodes: SketchNode[], edges?: SketchEdge[], direction?: "LR" | "TB", caption?, height?)
   - SketchNode(id, label, sublabel?, kind?: "box" | "ellipse" | "diamond")
   - SketchEdge(from, to, label?)
 - MermaidSketch(title, mermaid, caption?, height?): converts Mermaid flowchart/sequence/state/timeline into a live Excalidraw canvas.
-- SketchNotes(title, points: string[], caption?, height?): sketchy sticky-note grid in Excalidraw.
-- WebImage(query, src?, alt, caption?, badge?, credit?, frame?: "editorial" | "sticker" | "polaroid" | "inline-pill")`,
+- SketchNotes(title, points: string[], caption?, height?): sketchy sticky-note grid in Excalidraw.`,
 
   genz: `
 - MemeCard(title, layout?: "trap-card" | "classic" | "two-panel" | "reaction-quote", templateId?, query?, src?, topText?, bottomText?, panels?, rarityTag?, effectText?)
   - Useful Imgflip templateId values: "181913649" (Drake Hotline Bling), "87743020" (Two Buttons), "112126428" (Distracted Boyfriend), "129242436" (Change My Mind), "217743513" (UNO Draw 25), "93895088" (Expanding Brain), "188390779" (Woman Yelling At Cat), "97984" (Disaster Girl), "252600902" (Always Has Been).
 - ReactionBurst(headline, stickers: {label, shape?: "pill" | "starburst" | "oval" | "tape", color?, tiltDeg?}[], subtext?)
 - HotTakePoll(prompt, tag?, options: {id, label, votes?}[])
-- VibeCheck(label, score: 0..100, verdict, leftPole?, rightPole?, tags?)
-- WebImage(query, src?, alt, caption?, badge?, credit?, frame?: "editorial" | "sticker" | "polaroid" | "inline-pill")`,
+- VibeCheck(label, score: 0..100, verdict, leftPole?, rightPole?, tags?)`,
 }
 
 export function buildSystemPrompt({
@@ -91,7 +88,6 @@ export function buildSystemPrompt({
 - Never wrap output in \`\`\` code fences. Output raw OpenUI Lang statements line by line starting with \`root = Board([...])\`.
 - Every referenced variable must be assigned on its own line.
 - Strings use double quotes; escape internal quotes.
-- Whenever a real internet photo/visual helps, emit \`WebImage(query="...", alt="...", caption="...", frame="editorial")\` leaving \`src\` omitted so the board resolves a live image automatically.
 
 ## Current configuration
 - ${modePrompt}
@@ -102,6 +98,9 @@ export function buildSystemPrompt({
 
 ## Available components
 ${componentsSpec}
+
+### Optional shared component (use sparingly)
+- WebImage(query, src?, alt, caption?, badge?, credit?, frame?: "editorial" | "sticker" | "polaroid" | "inline-pill"): leave \`src\` omitted to resolve by \`query\`. Emit only occasionally when a real photo, portrait, map or historical artifact is strictly clearer than a diagram or sketch.
 
 ## Example
 root = Board([h, fig])

@@ -65,10 +65,10 @@ export function generateFallbackOpenUI({
       lines.push(`s3 = StepItem("Ajuste vivo", "Modo ${mode === 'teacher' ? 'profe activo' : 'visualizador limpio'}.")`)
     }
 
-    if (!hasGenz && !hasExcali) {
+    const wantsPhoto = /foto|imagen|mapa|ejemplo real|referencia|retrato|turing|edificio|planeta/.test(low)
+    if (wantsPhoto) {
       refs.push('img1')
-      const q = isAgent ? 'artificial intelligence neural network diagram' : isDiscordBot ? 'audio waveform studio' : topic
-      lines.push(`img1 = WebImage("${esc(q)}", undefined, "${topic}", "Referencia visual en directo", "WEB", undefined, "editorial")`)
+      lines.push(`img1 = WebImage("${esc(topic)}", undefined, "${topic}", "Referencia visual", "WEB", undefined, "editorial")`)
     }
   }
 
