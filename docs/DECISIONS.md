@@ -12,7 +12,7 @@
   1. **Mode (behavior):** `visualizer` (silently renders what is being discussed) vs. `teacher` (guides, clarifies or checks understanding).
   2. **UI Pack (OpenUI component catalog & aesthetic):** combinable packs such as `elastic` (clean structured diagrams/charts), `excali` (sketchy hand-drawn canvas style) or `genz` (playful meme/reaction visuals).
   3. **Cadence / depth level:** how often the board intervenes or updates and at what explanation depth.
-  4. **Input harness:** where audio/events come from (microphone, Discord call/Activity, or agent feed).
+  4. **Input harness:** where audio/events come from (microphone in class, Discord call/Activity, a live hackathon presentation/pitch, or agent feed).
 
 ## Open
 

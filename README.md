@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  For classrooms, friend calls on Discord, or any session where you swap the input harness, prompt and model without rebuilding the canvas.
+  For classrooms, friend calls on Discord, live hackathon pitches, or any session where you swap the input harness without rebuilding the board.
 </p>
 
 <p align="center">

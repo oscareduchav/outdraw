@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  Para clases, llamadas con amigos en Discord o cualquier sesión donde cambias el harness de entrada, el prompt y el modelo sobre el mismo lienzo.
+  Para clases, llamadas con amigos en Discord, presentaciones en directo o cualquier sesión donde cambias el harness de entrada sobre el mismo lienzo.
 </p>
 
 <p align="center">
