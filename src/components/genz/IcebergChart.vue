@@ -36,7 +36,7 @@ const rows = computed(() =>
         :class="i === 0 ? 'border-b-2 border-dashed border-[#8e8e85]' : ''"
         :style="row.style"
         :aria-expanded="i < depth"
-        @click="depth = Math.max(depth, i + 1)"
+        @click="depth = (i + 1 <= depth && i > 0) ? i : i + 1"
       >
         <span v-if="row.label" class="block text-xs opacity-70">{{ row.label }}</span>
         <span

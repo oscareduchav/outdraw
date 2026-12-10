@@ -13,6 +13,8 @@ const size = computed(() => (props.cells.length > 4 ? 3 : 2))
 const grid = computed(() =>
   Array.from({ length: size.value * size.value }, (_, i) => props.cells[i] || { label: '', items: [] }),
 )
+const yLabels = computed(() => [...props.yAxis.slice(0, size.value)].reverse())
+const xLabels = computed(() => props.xAxis.slice(0, size.value))
 </script>
 
 <template>
@@ -21,8 +23,7 @@ const grid = computed(() =>
     <div class="grid grid-cols-[1.5rem_1fr] gap-x-2">
       <!-- Rotated 180°, so the DOM order is bottom label first. -->
       <div class="flex items-center justify-around text-xs text-fg-muted [writing-mode:vertical-rl] rotate-180">
-        <span>{{ yAxis[1] }}</span>
-        <span>{{ yAxis[0] }}</span>
+        <span v-for="(label, idx) in yLabels" :key="idx">{{ label }}</span>
       </div>
       <div class="grid gap-0.5 overflow-hidden rounded-[var(--radius-lg)]" :style="{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }">
         <div v-for="(cell, i) in grid" :key="i" class="flex min-h-28 flex-col gap-1.5 bg-bg-muted p-3">
@@ -34,8 +35,7 @@ const grid = computed(() =>
       </div>
       <span />
       <div class="mt-1.5 flex justify-around text-xs text-fg-muted">
-        <span>{{ xAxis[0] }}</span>
-        <span>{{ xAxis[1] }}</span>
+        <span v-for="(label, idx) in xLabels" :key="idx">{{ label }}</span>
       </div>
     </div>
   </section>

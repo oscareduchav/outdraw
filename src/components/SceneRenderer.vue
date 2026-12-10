@@ -18,7 +18,7 @@ async function syncEngine() {
 
 watch(() => props.packs.join('+'), syncEngine, { immediate: true })
 watch(
-  () => props.code,
+  [() => props.code, () => props.streaming],
   () => {
     parseFailed.value = false
   },

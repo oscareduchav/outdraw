@@ -216,3 +216,29 @@ test('POST /api/gate and /api/turn over HTTP', async () => {
     server.close()
   }
 })
+
+test('speech buffer wakes as soon as cooldown expires instead of waiting for maxWaitMs', async () => {
+  const clock = fakeTimers()
+  const gate = rulesOnly()
+  const actions = []
+  const lastUpdateAt = -4500 // 1500 ms remaining on medium's 6000 ms cooldown
+  const buffer = createSpeechBuffer({
+    evaluate: (s) => gate.evaluate(s),
+    getContext: () => ({
+      cadence: 'medium',
+      hasScene: true,
+      sceneText: 'agentes',
+      msSinceUpdate: clock.now() - lastUpdateAt,
+    }),
+    onAction: (action, text) => actions.push({ action, text, at: clock.now() }),
+    now: clock.now,
+    setTimer: clock.setTimer,
+    clearTimer: clock.clearTimer,
+  })
+  buffer.push('los cloroplastos usan la energía del sol para fabricar glucosa.', { pauseMs: 1200 })
+  await clock.advance(100)
+  assert.equal(actions.length, 0)
+  await clock.advance(1600)
+  assert.equal(actions.length, 1)
+  assert.ok(actions[0].at < CADENCE_PROFILES.medium.maxWaitMs - 1200)
+})

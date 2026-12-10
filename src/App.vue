@@ -40,11 +40,13 @@ const loggedDecisions = ref(0)
 const whisperCue = ref(null)
 
 let micSession = null
+let micBusy = false
 let demoIndex = 0
 let sceneSeq = 0
 let captionTimer = null
 let errorTimer = null
 let whisperTimer = null
+let discordRetryTimer = null
 // What the gate needs to know about the scene on screen.
 let sceneSpeech = ''
 let sceneOpenedAt = 0
@@ -73,16 +75,28 @@ let activity = null
 let closeVoiceFeed = null
 
 /** With the Discord harness the voice comes from the call bot instead of this mic. */
-async function syncVoiceFeed() {
+async function syncVoiceFeed(retries = 0) {
+  clearTimeout(discordRetryTimer)
   closeVoiceFeed?.()
   closeVoiceFeed = null
   if (harness.value !== 'discord') return
   activity ??= connectDiscordActivity()
-  const { ticket } = await activity
+  const { mode: discordMode, ticket } = await activity
   if (harness.value !== 'discord' || closeVoiceFeed) return
+  if (discordMode === 'activity' && !ticket && retries < 6) {
+    showCaption('Entra al canal de voz para escuchar la llamada…')
+    discordRetryTimer = setTimeout(() => {
+      activity = null
+      syncVoiceFeed(retries + 1)
+    }, 6000)
+    return
+  }
   closeVoiceFeed = subscribeVoiceFeed({
     ticket,
-    onSpeaking: () => speech.speaking(),
+    onSpeaking: ({ speaker }) => {
+      speech.speaking()
+      if (speaker && !streaming.value) showCaption(`${speaker}…`)
+    },
     onTranscript: ({ text, speaker, turnProbability, pauseMs }) => {
       showCaption(`${speaker}: ${text}`)
       speech.push(text, { speaker, turnProbability, pauseMs })
@@ -90,7 +104,7 @@ async function syncVoiceFeed() {
   })
 }
 
-watch(harness, syncVoiceFeed)
+watch(harness, () => syncVoiceFeed(0))
 
 function trackScene(text, opened) {
   sceneSpeech = opened ? text : `${sceneSpeech} ${text}`.slice(-1200)
@@ -99,8 +113,9 @@ function trackScene(text, opened) {
 }
 
 function whisper(text, action) {
+  if (mode.value !== 'teacher') return
   const cue = cueScheduler.observe({ text, action, cadence: cadence.value })
-  if (!cue || mode.value !== 'teacher') return
+  if (!cue) return
   cues.value = [cue, ...cues.value].slice(0, 20)
   whisperCue.value = cue
   clearTimeout(whisperTimer)
@@ -166,6 +181,7 @@ async function processSpokenTurn(text, { newScene = false, attributed = '' } = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         text: clean,
+        attributed,
         history: transcript.value.slice(-6),
         currentCode: shouldStartFresh ? '' : previousCode,
         mode: currentMode,
@@ -257,34 +273,40 @@ function flushSpeech() {
 }
 
 async function toggleMic() {
-  micError.value = ''
-  if (micActive.value) {
-    micSession?.stop()
-    flushSpeech()
-    micActive.value = false
-    micLevel.value = 0
-    interim.value = ''
-    caption.value = ''
-    return
-  }
-
-  micSession = await createMicSession({
-    lang: 'es-ES',
-    onLevel: (lvl) => (micLevel.value = lvl),
-    onInterim: (txt) => (interim.value = txt),
-    onFinal: onVoice,
-    onSpeech: () => speech.speaking(),
-    onError: (err) => {
-      showError(`Micro: ${err || 'error de micrófono'}`)
+  if (micBusy) return
+  micBusy = true
+  try {
+    micError.value = ''
+    if (micActive.value) {
+      micSession?.stop()
+      flushSpeech()
       micActive.value = false
       micLevel.value = 0
-    },
-    onStateChange: (on) => {
-      micActive.value = on
-      if (!on) micLevel.value = 0
-    },
-  })
-  await micSession?.start()
+      interim.value = ''
+      caption.value = ''
+      return
+    }
+
+    micSession = await createMicSession({
+      lang: 'es-ES',
+      onLevel: (lvl) => (micLevel.value = lvl),
+      onInterim: (txt) => (interim.value = txt),
+      onFinal: onVoice,
+      onSpeech: () => speech.speaking(),
+      onError: (err) => {
+        showError(`Micro: ${err || 'error de micrófono'}`)
+        micActive.value = false
+        micLevel.value = 0
+      },
+      onStateChange: (on) => {
+        micActive.value = on
+        if (!on) micLevel.value = 0
+      },
+    })
+    await micSession?.start()
+  } finally {
+    micBusy = false
+  }
 }
 
 function runDemo() {
@@ -345,6 +367,7 @@ onBeforeUnmount(() => {
   clearTimeout(captionTimer)
   clearTimeout(errorTimer)
   clearTimeout(whisperTimer)
+  clearTimeout(discordRetryTimer)
   speech.reset()
   closeVoiceFeed?.()
   micSession?.stop()

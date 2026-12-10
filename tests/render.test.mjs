@@ -81,3 +81,12 @@ test('long Excalidraw notes grow their row instead of overlapping the next one',
   assert.equal(notes[1].height, notes[0].height, 'a row shares its tallest height')
   assert.ok(notes[2].y >= notes[0].y + notes[0].height, 'rows do not overlap')
 })
+
+test('3x3 AlignmentMatrix renders all three axis labels per side', async () => {
+  await expectText(
+    ['genz'],
+    `root = Board([m])
+m = AlignmentMatrix("m", ["x1", "x2", "x3"], ["y1", "y2", "y3"], [{label: "a"}, {label: "b"}, {label: "c"}, {label: "d"}, {label: "e"}, {label: "f"}, {label: "g"}, {label: "h"}, {label: "i"}])`,
+    ['x1', 'x2', 'x3', 'y1', 'y2', 'y3'],
+  )
+})

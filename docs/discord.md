@@ -70,4 +70,4 @@ The other API routes have no authentication. While a tunnel is open, anyone who 
 ## Known limits
 
 - One voice channel per server process.
-- Discord's Activity content policy blocks external hosts, so `WebImage` results may not load inside Discord. The local meme bank does.
+- External `WebImage` URLs are proxied through `/api/image-proxy` so they pass Discord Activity CSP without leaking third-party hosts.

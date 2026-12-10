@@ -1,7 +1,7 @@
 import './env.js'
 import express from 'express'
 import { pathToFileURL } from 'node:url'
-import { searchWebImages } from './imageSearch.js'
+import { proxyWebImage, searchWebImages } from './imageSearch.js'
 import { MEME_PACKS, listTemplates, matchMeme, rankMemes } from './memes.js'
 import { buildSystemPrompt } from './promptBuilder.js'
 import { generateFallbackOpenUI } from './fallbackOpenUI.js'
@@ -111,6 +111,18 @@ export function createApp({ gate = createGate(), voiceFeed = createVoiceFeed(), 
     res.json({ query: q, results })
   })
 
+  app.get('/api/image-proxy', async (req, res) => {
+    try {
+      const out = await proxyWebImage(req.query.url)
+      if (!out.buffer) return res.status(out.status || 400).json({ error: out.error || 'proxy-failed' })
+      res.setHeader('Content-Type', out.contentType)
+      res.setHeader('Cache-Control', 'public, max-age=3600')
+      res.send(out.buffer)
+    } catch (err) {
+      res.status(502).json({ error: err?.message || 'proxy-error' })
+    }
+  })
+
   app.get('/api/memes/templates', (req, res) => {
     const pack = req.query.pack ? String(req.query.pack) : undefined
     const memes = listTemplates(pack)
@@ -130,6 +142,7 @@ export function createApp({ gate = createGate(), voiceFeed = createVoiceFeed(), 
   app.post('/api/board/stream', async (req, res) => {
     const {
       text = '',
+      attributed = '',
       history = [],
       currentCode = '',
       mode = 'visualizer',
@@ -169,9 +182,10 @@ export function createApp({ gate = createGate(), voiceFeed = createVoiceFeed(), 
     const memeCandidates = memes.map((m) => m.template)
     const systemPrompt = buildSystemPrompt({ mode, packs, layout, cadence, depth, harness, currentCode, memeCandidates })
     const contextLines = Array.isArray(history) ? history.slice(-6).join('\n') : ''
+    const turnBody = String(attributed || '').trim() || text
     const userMessage = [
       contextLines ? `Recent context:\n${contextLines}\n` : '',
-      `Latest spoken turn:\n${text}`,
+      `Latest spoken turn:\n${turnBody}`,
     ]
       .filter(Boolean)
       .join('\n')

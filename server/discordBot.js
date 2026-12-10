@@ -30,14 +30,10 @@ export async function startDiscordBot(config, { feed, whisperUrl, log = console 
   await ready
   const guild = await client.guilds.fetch(config.guildId)
 
-  const connection = voice.joinVoiceChannel({
-    guildId: config.guildId,
-    channelId: config.channelId,
-    adapterCreator: guild.voiceAdapterCreator,
-    selfDeaf: false,
-    selfMute: true,
-  })
-  await voice.entersState(connection, voice.VoiceConnectionStatus.Ready, 30000)
+  let stopped = false
+  let reconnectTimer = null
+  let connection = null
+  let receiver = null
 
   const publish = (event, data) => feed.publish(event, data)
   const onError = (err) => log.warn(`[discord] ${err?.message || err}`)
@@ -50,33 +46,63 @@ export async function startDiscordBot(config, { feed, whisperUrl, log = console 
     publish,
     onError,
   })
-  const receiver = attachVoiceReceiver(connection, bridge, {
-    createDecoder: () => new OpusScript(48000, 2, OpusScript.Application.AUDIO),
-    resolveName: async (userId) => (await guild.members.fetch(userId)).displayName,
-    endBehavior: voice.EndBehaviorType.AfterSilence,
-    publish,
-    onError,
-  })
 
-  // Discord moves voice servers now and then; give it a chance to come back before leaving.
-  connection.on(voice.VoiceConnectionStatus.Disconnected, async () => {
-    try {
-      await Promise.race([
-        voice.entersState(connection, voice.VoiceConnectionStatus.Signalling, 5000),
-        voice.entersState(connection, voice.VoiceConnectionStatus.Connecting, 5000),
-      ])
-    } catch {
-      connection.destroy()
-      log.warn('[discord] left the voice channel')
+  async function connectVoice(attempt = 0) {
+    if (stopped) return
+    const nextConnection = voice.joinVoiceChannel({
+      guildId: config.guildId,
+      channelId: config.channelId,
+      adapterCreator: guild.voiceAdapterCreator,
+      selfDeaf: false,
+      selfMute: true,
+    })
+    connection = nextConnection
+    await voice.entersState(nextConnection, voice.VoiceConnectionStatus.Ready, 30000)
+    if (stopped) {
+      nextConnection.destroy()
+      return
     }
-  })
+    receiver?.detach()
+    receiver = attachVoiceReceiver(nextConnection, bridge, {
+      createDecoder: () => new OpusScript(48000, 2, OpusScript.Application.AUDIO),
+      resolveName: async (userId) => (await guild.members.fetch(userId)).displayName,
+      endBehavior: voice.EndBehaviorType.AfterSilence,
+      publish,
+      onError,
+    })
+
+    // Discord moves voice servers now and then; wait briefly, then rejoin instead of dying permanently.
+    nextConnection.on(voice.VoiceConnectionStatus.Disconnected, async () => {
+      try {
+        await Promise.race([
+          voice.entersState(nextConnection, voice.VoiceConnectionStatus.Signalling, 5000),
+          voice.entersState(nextConnection, voice.VoiceConnectionStatus.Connecting, 5000),
+        ])
+      } catch {
+        nextConnection.destroy()
+        if (stopped || attempt >= 3) {
+          log.warn('[discord] left the voice channel')
+          return
+        }
+        const delayMs = 2000 * (attempt + 1)
+        log.warn(`[discord] voice disconnected; rejoining in ${delayMs}ms`)
+        reconnectTimer = setTimeout(() => {
+          connectVoice(attempt + 1).catch((err) => log.warn(`[discord] rejoin failed: ${err?.message || err}`))
+        }, delayMs)
+      }
+    })
+  }
+
+  await connectVoice()
   log.log(`[discord] listening in channel ${config.channelId}`)
 
   return {
     isInCall: (userId) => guild.voiceStates.cache.get(userId)?.channelId === config.channelId,
     async stop() {
-      receiver.detach()
-      connection.destroy()
+      stopped = true
+      clearTimeout(reconnectTimer)
+      receiver?.detach()
+      connection?.destroy()
       await client.destroy()
     },
   }

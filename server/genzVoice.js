@@ -22,7 +22,7 @@ export const VOICE_RULES = [
   'never explain the joke or add a caption that repeats it.',
 ]
 
-const ALLOWED_CAPS = /^(API|ADN|ARN|ATP|CPU|GPU|RAM|SQL|HTML|CSS|JSON|LLM|ENIAC|UI|PR|IA|AI|NPC|DM|OS|URL|HTTP|PDF)s?$/
+const ALLOWED_CAPS = /^(API|ADN|ARN|ATP|CPU|GPU|RAM|SQL|HTML|CSS|JSON|LLM|ENIAC|UI|PR|IA|AI|NPC|DM|OS|URL|HTTP|HTTPS|PDF|TCP|DNS|SDK|CLI|AWS|AFK|GG|FPS|SSH|MVP|IDE|JWT|SSE)s?$/
 
 /** Lint a piece of generated copy. Returns the list of problems (empty when it is on voice). */
 export function lintVoice(text = '') {

@@ -1,3 +1,6 @@
+import dns from 'node:dns/promises'
+import net from 'node:net'
+
 /**
  * Live web image search cascade for Outdraw's WebImage component.
  * Uses OpenUI Gateway Image Search when THESYS_API_KEY is set, and falls back
@@ -6,7 +9,47 @@
 
 const cache = new Map()
 const CACHE_TTL_MS = 1000 * 60 * 15
+const MAX_PROXY_BYTES = 5 * 1024 * 1024
 const USER_AGENT = 'Outdraw/0.1 (OpenUI live whiteboard)'
+
+function isPrivateAddress(ip) {
+  const family = net.isIP(ip)
+  if (!family) return true
+  if (family === 4) {
+    const [a, b] = ip.split('.').map(Number)
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 100 && b >= 64 && b <= 127)
+    )
+  }
+  const low = ip.toLowerCase()
+  return low === '::' || low === '::1' || low.startsWith('fc') || low.startsWith('fd') || low.startsWith('fe80')
+}
+
+async function assertPublicHttpUrl(rawUrl) {
+  let url
+  try {
+    url = new URL(String(rawUrl || '').trim())
+  } catch {
+    return null
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
+  const host = url.hostname.toLowerCase()
+  if (!host || host === 'localhost' || host.endsWith('.local')) return null
+  if (net.isIP(host)) return isPrivateAddress(host) ? null : url
+  try {
+    const records = await dns.lookup(host, { all: true })
+    if (!records.length || records.some((r) => isPrivateAddress(r.address))) return null
+    return url
+  } catch {
+    return null
+  }
+}
 
 function cleanHtml(raw = '') {
   return String(raw).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
@@ -148,4 +191,34 @@ export async function searchWebImages(query, limit = 4) {
 
   cache.set(key, { ts: Date.now(), results: deduped })
   return deduped
+}
+
+/** Proxies verified remote image URLs so Discord Activity CSP and strict hosts work cleanly. */
+export async function proxyWebImage(rawUrl, hops = 2) {
+  let target = await assertPublicHttpUrl(rawUrl)
+  if (!target) return { error: 'invalid-url', status: 400 }
+
+  for (let i = 0; i <= hops; i++) {
+    const res = await fetch(target.toString(), {
+      redirect: 'manual',
+      headers: { 'User-Agent': USER_AGENT, Accept: 'image/*,*/*;q=0.8' },
+      signal: AbortSignal.timeout(8000),
+    })
+    if (res.status >= 300 && res.status < 400) {
+      const location = res.headers.get('location')
+      if (!location || i === hops) return { error: 'too-many-redirects', status: 502 }
+      target = await assertPublicHttpUrl(new URL(location, target).toString())
+      if (!target) return { error: 'blocked-redirect', status: 400 }
+      continue
+    }
+    if (!res.ok) return { error: `upstream-${res.status}`, status: 502 }
+    const contentType = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase()
+    if (!contentType.startsWith('image/')) return { error: 'not-an-image', status: 415 }
+    const declared = Number(res.headers.get('content-length') || 0)
+    if (declared > MAX_PROXY_BYTES) return { error: 'image-too-large', status: 413 }
+    const buffer = Buffer.from(await res.arrayBuffer())
+    if (buffer.length > MAX_PROXY_BYTES) return { error: 'image-too-large', status: 413 }
+    return { status: 200, contentType, buffer }
+  }
+  return { error: 'proxy-failed', status: 502 }
 }

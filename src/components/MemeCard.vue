@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ArrowBigDown, ArrowBigUp, Minus } from '@lucide/vue'
 import bank from '../../server/memeBank.json'
 import { fitFontSize, scoreVotes, slotStyle } from '../lib/memes/layout.js'
@@ -18,21 +18,31 @@ const meme = computed(() => known.value || matched.value)
 
 const requestText = computed(() => props.query || [props.template, ...props.slots, props.caption].filter(Boolean).join(' '))
 
-// Unknown ids (a model inventing a name) resolve through the server-side matcher.
+let matchTimer = null
+let matchSeq = 0
+
+// Unknown ids (a model inventing a name) resolve through the server-side matcher after streaming settles.
 watch(
   () => [Boolean(known.value), requestText.value],
-  async () => {
-    if (known.value || !requestText.value) return
-    const params = new URLSearchParams({ q: requestText.value.slice(0, 300) })
-    try {
-      const res = await fetch(`/api/memes/match?${params}`)
-      if (res.ok) matched.value = (await res.json()).template
-    } catch {
-      matched.value = bank.templates[0]
-    }
+  ([hasKnown, text]) => {
+    clearTimeout(matchTimer)
+    if (hasKnown || !text) return
+    const seq = ++matchSeq
+    matchTimer = setTimeout(async () => {
+      const params = new URLSearchParams({ q: String(text).slice(0, 300) })
+      try {
+        const res = await fetch(`/api/memes/match?${params}`)
+        if (seq !== matchSeq) return
+        if (res.ok) matched.value = (await res.json()).template
+      } catch {
+        if (seq === matchSeq) matched.value = bank.templates[0]
+      }
+    }, 220)
   },
   { immediate: true },
 )
+
+onBeforeUnmount(() => clearTimeout(matchTimer))
 
 const boxes = computed(() => {
   const m = meme.value

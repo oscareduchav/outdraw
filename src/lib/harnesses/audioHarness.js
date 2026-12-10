@@ -54,12 +54,14 @@ export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onSpe
   let meterTimer = null
   let recorder = null
   let active = false
+  let transcribing = 0
   // Transcriptions are delivered in the order they were spoken.
   let delivery = Promise.resolve()
 
   function cleanup() {
     stopped = true
     active = false
+    transcribing = 0
     clearInterval(meterTimer)
     if (recorder && recorder.state !== 'inactive') {
       try {
@@ -79,6 +81,7 @@ export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onSpe
 
   async function transcribeBlob(blob, pauseMs) {
     if (!blob || blob.size < 1800 || stopped) return
+    transcribing++
     onInterim?.('Transcribiendo...')
     const turn = turnProbabilityFromBlob(blob, audioCtx)
     const previous = delivery
@@ -98,12 +101,12 @@ export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onSpe
       const text = String(data?.text || '').trim()
       const turnProbability = await turn
       await previous
-      onInterim?.('')
       if (text && !stopped) onFinal?.(text, { turnProbability, pauseMs })
     } catch (err) {
-      onInterim?.('')
       onError?.(`Whisper: ${err?.message || 'error'}`)
     } finally {
+      transcribing = Math.max(0, transcribing - 1)
+      if (transcribing === 0) onInterim?.('')
       done()
     }
   }
@@ -179,7 +182,7 @@ export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onSpe
           stateRef.spokeInSegment = true
           stateRef.lastVoiceAt = now
           onSpeech?.()
-          onInterim?.('Escuchando voz...')
+          if (transcribing === 0) onInterim?.('Escuchando voz...')
         }
 
         const segAge = now - stateRef.segmentStartedAt

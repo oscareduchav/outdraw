@@ -114,3 +114,18 @@ test('searchWebImages returns verified image metadata for real queries', async (
   assert.ok(res.length >= 1, 'Expected at least 1 image result for Alan Turing')
   assert.match(res[0].thumbUrl || res[0].url, /^https:\/\//)
 })
+
+test('GET /api/image-proxy rejects private and non-http targets', async () => {
+  const { createApp } = await import('../server/index.js')
+  const server = createApp().listen(0, '127.0.0.1')
+  await new Promise((r) => server.once('listening', r))
+  const base = `http://127.0.0.1:${server.address().port}`
+  try {
+    for (const url of ['http://127.0.0.1:8787/health', 'http://localhost:3001/', 'file:///etc/passwd', 'not-a-url']) {
+      const res = await fetch(`${base}/api/image-proxy?url=${encodeURIComponent(url)}`)
+      assert.equal(res.status, 400, url)
+    }
+  } finally {
+    server.close()
+  }
+})

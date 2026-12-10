@@ -224,7 +224,11 @@ export async function mountExcalidraw(container, initialOptions) {
     })
   }
 
+  const sceneSignature = (opts) =>
+    JSON.stringify({ mermaid: opts?.mermaid || '', skeletons: opts?.skeletons || [] })
+
   let initialElements = await resolveElements(current)
+  let appliedSignature = sceneSignature(current)
   if (destroyed) {
     root.unmount()
     return { async update() {}, destroy() {} }
@@ -295,9 +299,15 @@ export async function mountExcalidraw(container, initialOptions) {
 
   return {
     async update(nextOptions) {
-      current = { ...current, ...nextOptions }
+      const merged = { ...current, ...nextOptions }
+      const nextSignature = sceneSignature(merged)
+      const sceneChanged = nextSignature !== appliedSignature
+      current = merged
       renderTree()
-      await applyScene()
+      if (sceneChanged) {
+        appliedSignature = nextSignature
+        await applyScene()
+      }
     },
     destroy() {
       destroyed = true

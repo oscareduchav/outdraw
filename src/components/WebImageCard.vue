@@ -1,8 +1,15 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ExternalLink, Image as ImageIcon } from '@lucide/vue'
 
 const queryCache = new Map()
+
+function proxyImageUrl(url) {
+  const raw = String(url || '').trim()
+  if (!raw) return ''
+  if (/^https?:\/\//i.test(raw)) return `/api/image-proxy?url=${encodeURIComponent(raw)}`
+  return raw
+}
 
 function lookupImage(query) {
   const key = String(query || '').trim().toLowerCase()
@@ -10,8 +17,15 @@ function lookupImage(query) {
   if (!queryCache.has(key)) {
     const req = fetch(`/api/image-search?q=${encodeURIComponent(query)}&limit=3`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => data?.results?.[0] || null)
-      .catch(() => null)
+      .then((data) => {
+        const hit = data?.results?.[0] || null
+        if (!hit) queryCache.delete(key)
+        return hit
+      })
+      .catch(() => {
+        queryCache.delete(key)
+        return null
+      })
     queryCache.set(key, req)
   }
   return queryCache.get(key)
@@ -31,36 +45,57 @@ const props = defineProps({
 const resolved = ref(null)
 const loading = ref(false)
 const broken = ref(false)
+const resolvedBroken = ref(false)
+let refreshTimer = null
+let refreshSeq = 0
 
 const finalSrc = computed(() => {
-  if (props.src && !broken.value) return props.src
-  return resolved.value?.thumbUrl || resolved.value?.url || ''
+  if (props.src && !broken.value) return proxyImageUrl(props.src)
+  if (resolvedBroken.value) return ''
+  return proxyImageUrl(resolved.value?.thumbUrl || resolved.value?.url || '')
 })
 
 const finalCredit = computed(() => props.credit || resolved.value?.credit || '')
 const pageUrl = computed(() => resolved.value?.pageUrl || '')
 
-async function refresh() {
+function scheduleRefresh() {
+  clearTimeout(refreshTimer)
   broken.value = false
-  if (props.src || !props.query?.trim()) {
+  resolvedBroken.value = false
+  const q = props.query?.trim()
+  if (props.src || !q) {
     resolved.value = null
+    loading.value = false
     return
   }
+  const seq = ++refreshSeq
   loading.value = true
-  resolved.value = await lookupImage(props.query)
-  loading.value = false
+  refreshTimer = setTimeout(async () => {
+    const hit = await lookupImage(q)
+    if (seq !== refreshSeq) return
+    resolved.value = hit
+    loading.value = false
+  }, 260)
 }
 
 async function onImgError() {
-  if (props.src && !broken.value && props.query?.trim()) {
+  if (props.src && !broken.value) {
     broken.value = true
-    loading.value = true
-    resolved.value = await lookupImage(props.query)
-    loading.value = false
+    if (props.query?.trim()) {
+      const seq = ++refreshSeq
+      loading.value = true
+      const hit = await lookupImage(props.query.trim())
+      if (seq !== refreshSeq) return
+      resolved.value = hit
+      loading.value = false
+    }
+    return
   }
+  resolvedBroken.value = true
 }
 
-watch(() => [props.src, props.query], refresh, { immediate: true })
+watch(() => [props.src, props.query], scheduleRefresh, { immediate: true })
+onBeforeUnmount(() => clearTimeout(refreshTimer))
 
 const frameClass = computed(() => {
   if (props.frame === 'sticker') return 'bg-surface-raised p-2 -rotate-[0.6deg] rounded-[var(--radius-md)]'

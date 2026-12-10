@@ -56,8 +56,12 @@ export function createSpeechBuffer({
 
     if (decision.action === 'WAIT') {
       const { minPauseMs, maxWaitMs, minIntervalMs } = cadenceProfile(context.cadence)
+      const cooldownDue =
+        context.hasScene && Number.isFinite(context.msSinceUpdate)
+          ? pauseMs + Math.max(0, minIntervalMs - context.msSinceUpdate)
+          : 0
       // Look again at the next moment the answer could differ; give up until new speech after that.
-      const next = [minPauseMs, minIntervalMs, maxWaitMs].filter((t) => t > pauseMs + 50).sort((a, b) => a - b)[0]
+      const next = [minPauseMs, cooldownDue, maxWaitMs].filter((t) => t > pauseMs + 50).sort((a, b) => a - b)[0]
       if (next) schedule(next - pauseMs)
       return
     }
