@@ -1,3 +1,5 @@
+import { turnProbabilityFromBlob } from './turnAudio.js'
+
 /**
  * Browser speech + simulated session harness for Outdraw.
  * Prefers local Whisper (/api/transcribe with VAD chunking) when available so Chromium/Brave
@@ -45,13 +47,15 @@ function pickRecorderMime() {
   return ''
 }
 
-export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onError, onStateChange, onLevel } = {}) {
+export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onSpeech, onError, onStateChange, onLevel } = {}) {
   let stopped = false
   let stream = null
   let audioCtx = null
   let meterTimer = null
   let recorder = null
   let active = false
+  // Transcriptions are delivered in the order they were spoken.
+  let delivery = Promise.resolve()
 
   function cleanup() {
     stopped = true
@@ -73,9 +77,13 @@ export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onErr
     onStateChange?.(false)
   }
 
-  async function transcribeBlob(blob) {
+  async function transcribeBlob(blob, pauseMs) {
     if (!blob || blob.size < 1800 || stopped) return
     onInterim?.('Transcribiendo...')
+    const turn = turnProbabilityFromBlob(blob, audioCtx)
+    const previous = delivery
+    let done
+    delivery = new Promise((resolve) => (done = resolve))
     try {
       const res = await fetch(`/api/transcribe?lang=${encodeURIComponent(lang)}`, {
         method: 'POST',
@@ -88,11 +96,15 @@ export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onErr
       }
       const data = await res.json()
       const text = String(data?.text || '').trim()
+      const turnProbability = await turn
+      await previous
       onInterim?.('')
-      if (text) onFinal?.(text)
+      if (text && !stopped) onFinal?.(text, { turnProbability, pauseMs })
     } catch (err) {
       onInterim?.('')
       onError?.(`Whisper: ${err?.message || 'error'}`)
+    } finally {
+      done()
     }
   }
 
@@ -111,7 +123,7 @@ export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onErr
     rec.onstop = () => {
       if (!rec.__hadSpeech || !chunks.length) return
       const blob = new Blob(chunks, { type: mimeType || 'audio/webm' })
-      transcribeBlob(blob)
+      transcribeBlob(blob, rec.__pauseMs || 0)
     }
 
     rec.start(250)
@@ -166,6 +178,7 @@ export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onErr
         if (rms > 0.015) {
           stateRef.spokeInSegment = true
           stateRef.lastVoiceAt = now
+          onSpeech?.()
           onInterim?.('Escuchando voz...')
         }
 
@@ -180,6 +193,7 @@ export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onErr
         } else if (stateRef.spokeInSegment && (silenceAge > 950 || segAge > 7500)) {
           const prev = recorder
           prev.__hadSpeech = true
+          prev.__pauseMs = silenceAge
           if (prev.state === 'recording') prev.stop()
           startSegment(mimeType, stateRef)
         }
@@ -192,7 +206,7 @@ export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onErr
   }
 }
 
-export function createBrowserSpeechSession({ lang = 'es-ES', onInterim, onFinal, onError, onStateChange } = {}) {
+export function createBrowserSpeechSession({ lang = 'es-ES', onInterim, onFinal, onSpeech, onError, onStateChange } = {}) {
   const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)
   if (!SR) {
     onError?.('SpeechRecognition no disponible en este navegador.')
@@ -223,6 +237,7 @@ export function createBrowserSpeechSession({ lang = 'es-ES', onInterim, onFinal,
         interim += (interim ? ' ' : '') + text
       }
     }
+    if (interim) onSpeech?.()
     onInterim?.(interim)
   }
 

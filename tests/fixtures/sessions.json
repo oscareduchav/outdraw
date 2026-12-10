@@ -1,0 +1,49 @@
+[
+  {
+    "name": "ES lecture with hesitations",
+    "cadence": "medium",
+    "steps": [
+      { "after": 1000, "pauseMs": 900, "text": "eh, bueno, a ver", "expect": "WAIT" },
+      { "after": 2000, "pauseMs": 900, "text": "hoy vamos a ver cómo funciona un agente de inteligencia artificial por dentro y por qué", "expect": "WAIT" },
+      { "after": 3000, "pauseMs": 1200, "text": "se parece tanto a un bucle que percibe el entorno, decide y ejecuta herramientas.", "expect": "NEW_SCENE" },
+      { "after": 2000, "pauseMs": 900, "text": "o sea, em, pues,", "expect": "WAIT" },
+      { "after": 9000, "pauseMs": 1500, "text": "si la herramienta falla, el agente lee el error y vuelve a intentarlo con otros argumentos.", "expect": "EVOLVE" },
+      { "after": 12000, "pauseMs": 1000, "text": "vale, cambiando de tema, la fotosíntesis es cómo las plantas fabrican su propia comida.", "expect": "NEW_SCENE" },
+      { "after": 25000, "pauseMs": 1100, "text": "los cloroplastos de las plantas capturan la luz del sol y con ella fabrican glucosa.", "expect": "EVOLVE" },
+      { "after": 30000, "pauseMs": 1400, "text": "el Imperio romano de occidente cayó en el año cuatrocientos setenta y seis tras siglos de crisis política.", "expect": "NEW_SCENE", "rulesExpect": "EVOLVE" }
+    ]
+  },
+  {
+    "name": "EN Discord call",
+    "cadence": "live",
+    "steps": [
+      { "after": 500, "pauseMs": 600, "text": "uh, yeah, so like", "expect": "WAIT" },
+      { "after": 1500, "pauseMs": 700, "text": "our discord bot keeps freezing when three people talk at the same time.", "expect": "NEW_SCENE" },
+      { "after": 700, "pauseMs": 200, "text": "and then it", "expect": "WAIT" },
+      { "after": 5000, "pauseMs": 800, "text": "maybe we give each speaker their own audio buffer and the bot processes them one at a time.", "expect": "EVOLVE" },
+      { "after": 4000, "pauseMs": 900, "text": "lol yeah", "expect": "WAIT" },
+      { "after": 6000, "pauseMs": 900, "text": "anyway, different topic, did anyone book the flights to lisbon for next month?", "expect": "NEW_SCENE" },
+      { "after": 20000, "pauseMs": 900, "text": "the cheap flights to lisbon leave at six in the morning so we need to book tonight.", "expect": "EVOLVE" }
+    ]
+  },
+  {
+    "name": "ES Discord call without punctuation",
+    "cadence": "live",
+    "steps": [
+      { "after": 500, "pauseMs": 800, "text": "tío el bot se ha quedado pillado otra vez porque hablamos los tres a la vez", "expect": "NEW_SCENE" },
+      { "after": 6000, "pauseMs": 800, "text": "necesitamos una cola de turnos para que el bot sepa quién está hablando en cada momento", "expect": "EVOLVE" },
+      { "after": 2000, "pauseMs": 600, "text": "y además de", "expect": "WAIT" },
+      { "after": 3000, "pauseMs": 3500, "text": "", "expect": "WAIT" }
+    ]
+  },
+  {
+    "name": "EN lecture at low cadence",
+    "cadence": "low",
+    "steps": [
+      { "after": 1000, "pauseMs": 1600, "text": "binary search trees keep smaller keys on the left and larger keys on the right,", "expect": "WAIT" },
+      { "after": 4000, "pauseMs": 1600, "text": "so a lookup only has to walk down one branch, which takes logarithmic time when the tree stays balanced.", "expect": "NEW_SCENE" },
+      { "after": 5000, "pauseMs": 1600, "text": "but inserting sorted keys ruins the tree.", "expect": "WAIT" },
+      { "after": 11000, "pauseMs": 12600, "text": "", "expect": "EVOLVE" }
+    ]
+  }
+]

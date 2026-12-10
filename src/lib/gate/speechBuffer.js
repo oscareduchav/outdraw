@@ -1,0 +1,101 @@
+/**
+ * Holds transcribed speech until the gate says the board should change. Both voice feeds
+ * (browser mic and Discord bridge) push into this, so `Asiduidad` behaves the same.
+ */
+import { cadenceProfile } from '../../../server/gate/cadence.js'
+
+export function createSpeechBuffer({
+  evaluate,
+  getContext,
+  onAction,
+  onDecision = () => {},
+  now = () => Date.now(),
+  setTimer = (fn, ms) => setTimeout(fn, ms),
+  clearTimer = (id) => clearTimeout(id),
+}) {
+  let parts = []
+  let turnProbability = null
+  let lastSpeechAt = 0
+  let timer = null
+  let checking = false
+  let dirty = false
+
+  function schedule(ms) {
+    clearTimer(timer)
+    timer = setTimer(check, Math.max(0, ms))
+  }
+
+  async function check() {
+    if (checking) {
+      dirty = true
+      return
+    }
+    if (!parts.length) return
+    checking = true
+    dirty = false
+    const text = parts.join(' ')
+    const pauseMs = Math.max(0, now() - lastSpeechAt)
+    const context = getContext()
+    let decision
+    try {
+      decision = await evaluate({ ...context, text, pauseMs, turnProbability })
+    } catch {
+      // Without a gate the board still has to work: behave like before it existed.
+      decision = { action: 'EVOLVE', reason: 'gate-unreachable' }
+    }
+    checking = false
+    if (!parts.length) return // reset() ran while we were waiting
+    onDecision(decision)
+
+    // More speech arrived while deciding: judge the whole thing again.
+    if (dirty || parts.join(' ') !== text) return schedule(0)
+
+    if (decision.action === 'WAIT') {
+      const { minPauseMs, maxWaitMs, minIntervalMs } = cadenceProfile(context.cadence)
+      // Look again at the next moment the answer could differ; give up until new speech after that.
+      const next = [minPauseMs, minIntervalMs, maxWaitMs].filter((t) => t > pauseMs + 50).sort((a, b) => a - b)[0]
+      if (next) schedule(next - pauseMs)
+      return
+    }
+    parts = []
+    turnProbability = null
+    onAction(decision.action, text)
+  }
+
+  return {
+    /** A finished transcription segment. `pauseMs` is the silence already heard after it. */
+    push(text, meta = {}) {
+      const clean = String(text || '').trim()
+      if (!clean) return
+      parts.push(clean)
+      turnProbability = meta.turnProbability ?? null
+      lastSpeechAt = now() - (meta.pauseMs || 0)
+      schedule(0)
+    },
+    /** The speaker is talking again: the pause is over. */
+    speaking() {
+      if (!parts.length) return
+      lastSpeechAt = now()
+      turnProbability = null
+      schedule(cadenceProfile(getContext().cadence).minPauseMs)
+    },
+    pending: () => parts.join(' '),
+    reset() {
+      parts = []
+      turnProbability = null
+      clearTimer(timer)
+    },
+  }
+}
+
+export async function requestGate(signals) {
+  const res = await fetch('/api/gate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    // Infinity is not valid JSON; the server treats a missing value as "long ago".
+    body: JSON.stringify(signals, (_key, value) => (value === Infinity ? null : value)),
+    signal: AbortSignal.timeout(4000),
+  })
+  if (!res.ok) throw new Error(`gate HTTP ${res.status}`)
+  return res.json()
+}

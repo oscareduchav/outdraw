@@ -6,6 +6,9 @@ import { searchWebImages } from './imageSearch.js'
 import { MEME_PACKS, listTemplates, matchMeme, rankMemes } from './memes.js'
 import { buildSystemPrompt } from './promptBuilder.js'
 import { generateFallbackOpenUI } from './fallbackOpenUI.js'
+import { createGate } from './gate/index.js'
+import { getEmbedder, embeddingsEnabled } from './gate/embedder.js'
+import { getSmartTurn, smartTurnEnabled, pcm16ToFloat } from './gate/smartTurn.js'
 
 // Load .env cleanly if present without external dotenv dependency
 function loadEnvFile() {
@@ -40,7 +43,7 @@ function sendSse(res, event, payload) {
   res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`)
 }
 
-export function createApp() {
+export function createApp({ gate = createGate() } = {}) {
   const app = express()
   app.use(express.json({ limit: '1mb' }))
 
@@ -50,7 +53,33 @@ export function createApp() {
       llmConfigured: Boolean(process.env.LLM_API_KEY),
       whisperReady: await isWhisperReady(),
       imageProvider: process.env.THESYS_API_KEY ? 'thesys+open-fallback' : 'wikipedia+openverse+commons',
+      models: {
+        embeddings: embeddingsEnabled(),
+        smartTurn: smartTurnEnabled(),
+        trainedGate: Boolean(process.env.OUTDRAW_GATE_MODEL),
+      },
     })
+  })
+
+  // Layer 2: should the board wait, evolve the current scene or open a new one?
+  app.post('/api/gate', async (req, res) => {
+    try {
+      res.json(await gate.evaluate(req.body || {}))
+    } catch (err) {
+      res.status(500).json({ error: err?.message || 'gate-error' })
+    }
+  })
+
+  // End-of-turn probability from raw audio (16 kHz mono signed 16-bit PCM).
+  app.post('/api/turn', express.raw({ type: 'application/octet-stream', limit: '1mb' }), async (req, res) => {
+    if (!Buffer.isBuffer(req.body) || req.body.length < 3200) return res.status(400).json({ error: 'need-audio' })
+    const model = await getSmartTurn()
+    if (!model) return res.status(503).json({ error: 'smart-turn-not-downloaded' })
+    try {
+      res.json({ probability: await model.predict(pcm16ToFloat(req.body)) })
+    } catch (err) {
+      res.status(500).json({ error: err?.message || 'turn-error' })
+    }
   })
 
   app.post(
@@ -227,7 +256,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const PORT = Number(process.env.PORT) || 3001
   createApp().listen(PORT, '127.0.0.1', () => {
     console.log(`outdraw server listening on http://127.0.0.1:${PORT}`)
-    // Load the local model and embed the meme bank now, not on the first spoken sentence.
+    // Load the local models and embed the meme bank now, not on the first spoken sentence.
+    getSmartTurn()
+    getEmbedder()
     rankMemes('warm up', { k: 1 })
       .then(([best]) => console.log(`[outdraw] meme matching: ${best?.method || 'unavailable'}`))
       .catch((err) => console.warn(`[outdraw] warm-up failed: ${err?.message || err}`))

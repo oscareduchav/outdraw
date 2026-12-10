@@ -10,6 +10,8 @@ import TeacherMargin from './components/TeacherMargin.vue'
 import { DEMO_STREAMS, createMicSession } from './lib/harnesses/audioHarness.js'
 import { isInsideDiscordActivity } from './lib/harnesses/discordHarness.js'
 import { normalizePackIds } from './lib/harnesses/presets.js'
+import { createSpeechBuffer, requestGate } from './lib/gate/speechBuffer.js'
+import { createCueScheduler } from './lib/gate/teacherCues.js'
 
 const mode = ref('visualizer')
 const packs = ref(['elastic'])
@@ -32,12 +34,49 @@ const micError = ref('')
 const caption = ref('')
 const streaming = ref(false)
 const forceNewScene = ref(false)
+const gateDecision = ref(null)
+const whisperCue = ref(null)
 
 let micSession = null
 let demoIndex = 0
 let sceneSeq = 0
 let captionTimer = null
 let errorTimer = null
+let whisperTimer = null
+// What the gate needs to know about the scene on screen.
+let sceneSpeech = ''
+let sceneOpenedAt = 0
+let boardUpdatedAt = 0
+const cueScheduler = createCueScheduler()
+
+/** Voice (mic or Discord) goes through the gate; typed text is an explicit request. */
+const speech = createSpeechBuffer({
+  evaluate: requestGate,
+  getContext: () => ({
+    cadence: cadence.value,
+    sceneText: sceneSpeech,
+    hasScene: scenes.value.length > 0,
+    msSinceUpdate: boardUpdatedAt ? Date.now() - boardUpdatedAt : Infinity,
+    msSinceScene: sceneOpenedAt ? Date.now() - sceneOpenedAt : Infinity,
+  }),
+  onDecision: (decision) => (gateDecision.value = decision),
+  onAction: (action, text) => processSpokenTurn(text, { newScene: action === 'NEW_SCENE' }),
+})
+
+function trackScene(text, opened) {
+  sceneSpeech = opened ? text : `${sceneSpeech} ${text}`.slice(-1200)
+  boardUpdatedAt = Date.now()
+  if (opened) sceneOpenedAt = boardUpdatedAt
+}
+
+function whisper(text, action) {
+  const cue = cueScheduler.observe({ text, action, cadence: cadence.value })
+  if (!cue || mode.value !== 'teacher') return
+  cues.value = [cue, ...cues.value].slice(0, 20)
+  whisperCue.value = cue
+  clearTimeout(whisperTimer)
+  whisperTimer = setTimeout(() => (whisperCue.value = null), 9000)
+}
 
 const activeLayoutComponent = computed(() => (layout.value === 'canvas' ? SceneCanvas : SceneCentered))
 
@@ -71,6 +110,8 @@ async function processSpokenTurn(text, { newScene = false } = {}) {
   const activeScene = scenes.value[scenes.value.length - 1] || null
   const shouldStartFresh = newScene || forceNewScene.value || !activeScene
   forceNewScene.value = false
+  trackScene(clean, shouldStartFresh)
+  whisper(clean, shouldStartFresh && activeScene ? 'NEW_SCENE' : 'EVOLVE')
 
   let targetId
   let previousCode = ''
@@ -135,6 +176,7 @@ async function processSpokenTurn(text, { newScene = false } = {}) {
             }
           } else if (evt === 'done' && payload.code) {
             if (!shouldStartFresh && payload.newScene) {
+              trackScene(clean, true)
               updateScene(targetId, { streaming: false })
               const nextId = `scene_${++sceneSeq}`
               scenes.value = [
@@ -172,10 +214,24 @@ function submitDraft() {
   processSpokenTurn(text)
 }
 
+function onVoice(text, meta) {
+  interim.value = ''
+  showCaption(text)
+  speech.push(text, meta)
+}
+
+/** Closing the mic should not swallow the sentence the gate was still waiting on. */
+function flushSpeech() {
+  const pending = speech.pending()
+  speech.reset()
+  if (pending.split(/\s+/).length >= 3) processSpokenTurn(pending)
+}
+
 async function toggleMic() {
   micError.value = ''
   if (micActive.value) {
     micSession?.stop()
+    flushSpeech()
     micActive.value = false
     micLevel.value = 0
     interim.value = ''
@@ -187,11 +243,8 @@ async function toggleMic() {
     lang: 'es-ES',
     onLevel: (lvl) => (micLevel.value = lvl),
     onInterim: (txt) => (interim.value = txt),
-    onFinal: (txt) => {
-      interim.value = ''
-      showCaption(txt)
-      processSpokenTurn(txt)
-    },
+    onFinal: onVoice,
+    onSpeech: () => speech.speaking(),
     onError: (err) => {
       showError(`Micro: ${err || 'error de micrófono'}`)
       micActive.value = false
@@ -219,6 +272,13 @@ function clearBoard() {
   interim.value = ''
   caption.value = ''
   micError.value = ''
+  speech.reset()
+  cueScheduler.reset()
+  whisperCue.value = null
+  gateDecision.value = null
+  sceneSpeech = ''
+  sceneOpenedAt = 0
+  boardUpdatedAt = 0
 }
 
 const SHORTCUTS = {
@@ -252,6 +312,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   clearTimeout(captionTimer)
   clearTimeout(errorTimer)
+  clearTimeout(whisperTimer)
+  speech.reset()
   micSession?.stop()
 })
 </script>
@@ -291,8 +353,28 @@ onBeforeUnmount(() => {
     </main>
 
     <aside v-if="marginOpen" class="fixed inset-y-0 right-0 z-40 w-80 max-w-[90vw] overflow-y-auto bg-bg-subtle shadow-lg">
-      <TeacherMargin :cues="cues" :mode="mode" :transcript="transcript" :interim="interim" @close="marginOpen = false" />
+      <TeacherMargin
+        :cues="cues"
+        :mode="mode"
+        :cadence="cadence"
+        :decision="gateDecision"
+        :transcript="transcript"
+        :interim="interim"
+        @close="marginOpen = false"
+      />
     </aside>
+
+    <!-- Teacher whisper: shows up, says one thing, leaves. -->
+    <button
+      v-if="whisperCue && !marginOpen"
+      type="button"
+      class="od-arrive fixed right-4 bottom-14 z-20 max-w-xs rounded-[var(--radius-lg)] bg-bg-inset px-3 py-2 text-left text-xs leading-relaxed text-fg shadow-sm"
+      data-whisper
+      @click="marginOpen = true"
+    >
+      <span class="block text-[11px] text-fg-muted">{{ whisperCue.kind }}</span>
+      {{ whisperCue.text }}
+    </button>
 
     <span
       v-if="streaming"
