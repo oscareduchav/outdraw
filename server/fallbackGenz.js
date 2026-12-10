@@ -133,7 +133,8 @@ export function genzBlocks({ text = '', lang = 'es', memeId = '' } = {}) {
   if (!format) {
     const picked = getTemplate(memeId)
     const best = picked ? null : lexicalScores(text).sort((a, b) => b.score - a.score)[0]
-    const template = picked || (best.score > 0 ? best.template : getTemplate('tabby-stare'))
+    // One shared stem is coincidence; a whole keyword or two stems is a match.
+    const template = picked || (best.score >= 2 ? best.template : getTemplate('tabby-stare'))
     // One-box memes quote the speaker back at them, which is always on topic. Multi-box ones
     // need a joke per box, so offline they use the bank's own example.
     calls.push(

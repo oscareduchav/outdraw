@@ -168,8 +168,9 @@ export function createApp({ gate = createGate(), voiceFeed = createVoiceFeed(), 
     const model = process.env.LLM_MODEL || 'google/gemini-3.7-flash'
 
     const memes = Array.isArray(packs) && packs.includes('genz') ? await rankMemes(text, { k: 6 }) : []
-    // The matcher's best template only drives the offline generator when the match is meaningful.
-    const memeId = memes[0] && memes[0].score >= (memes[0].method === 'semantic' ? 0.3 : 2) ? memes[0].template.id : ''
+    // The offline generator only uses a strong match; otherwise it quotes the speaker, which never
+    // misses. Observed with EmbeddingGemma: fitting situations score 0.60+, forced ones 0.58 or less.
+    const memeId = memes[0] && memes[0].score >= (memes[0].method === 'semantic' ? 0.59 : 2) ? memes[0].template.id : ''
     const fallback = () => generateFallbackOpenUI({ text, mode, packs, depth, harness, memeId })
 
     // If no LLM API key is configured, stream realistic valid OpenUI Lang locally so every pack works live.
