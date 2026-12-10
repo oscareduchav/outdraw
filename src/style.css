@@ -52,6 +52,10 @@
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 
+/* A scrollbar is chrome too; wheel, swipe and arrow keys still scroll. */
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
+
 html, body {
   margin: 0;
   background: var(--color-bg);
@@ -65,7 +69,6 @@ html.od-snap {
 }
 
 html.od-snap [data-snap] {
-  scroll-margin-top: 3.5rem;
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
@@ -82,3 +85,75 @@ html.od-snap [data-snap] {
 @media (prefers-reduced-motion: reduce) {
   .od-arrive { animation: none; }
 }
+
+/*
+ * Zero-chrome: secondary controls stay invisible until the pointer is over their block or
+ * keyboard focus lands on them. On touch screens a tap on the block triggers :hover.
+ */
+.od-reveal {
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.group:hover .od-reveal,
+.od-reveal:has(:focus-visible),
+.od-reveal--on {
+  opacity: 1;
+}
+
+/* Right-edge hover zone for scene navigation and zoom. */
+.od-side {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  z-index: 20;
+  display: flex;
+  min-height: 12rem;
+  width: 3.5rem;
+  translate: 0 -50%;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Controls inside the revealed docks. */
+.od-seg {
+  display: inline-flex;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-muted);
+  padding: 2px;
+}
+
+.od-seg > button {
+  border-radius: var(--radius-md);
+  padding: 0.25rem 0.6rem;
+  font-weight: 500;
+  color: var(--color-fg-muted);
+}
+
+.od-seg > button:hover { color: var(--color-fg); }
+
+.od-seg > button[aria-pressed="true"] {
+  background: var(--color-surface-raised);
+  color: var(--color-fg);
+}
+
+.od-select {
+  border-radius: var(--radius-md);
+  background: var(--color-bg-muted);
+  padding: 0.3rem 0.5rem;
+  color: var(--color-fg-secondary);
+}
+
+.od-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-muted);
+  padding: 0.35rem 0.55rem;
+  font-weight: 500;
+  color: var(--color-fg-secondary);
+}
+
+.od-tool:hover { color: var(--color-fg); background: var(--color-bg-inset); }
+.od-tool--on, .od-tool--on:hover { background: var(--color-fg); color: var(--color-bg); }

@@ -63,16 +63,10 @@ async function onImgError() {
 watch(() => [props.src, props.query], refresh, { immediate: true })
 
 const frameClass = computed(() => {
-  if (props.frame === 'sticker') {
-    return 'rounded-2xl border-2 border-fg bg-surface-raised p-2 shadow-[4px_4px_0_var(--color-border-strong)] -rotate-[0.6deg]'
-  }
-  if (props.frame === 'polaroid') {
-    return 'rounded-lg border border-border bg-surface-raised p-2.5 pb-4'
-  }
-  if (props.frame === 'inline-pill') {
-    return 'rounded-2xl border border-border bg-bg-subtle p-2 flex items-center gap-3'
-  }
-  return 'overflow-hidden rounded-[var(--radius-xl)] border border-border bg-bg-subtle'
+  if (props.frame === 'sticker') return 'bg-surface-raised p-2 -rotate-[0.6deg] rounded-[var(--radius-md)]'
+  if (props.frame === 'polaroid') return 'bg-surface-raised p-2.5 pb-4 rounded-sm'
+  if (props.frame === 'inline-pill') return 'flex items-center gap-3'
+  return ''
 })
 </script>
 
@@ -80,16 +74,15 @@ const frameClass = computed(() => {
   <figure :class="['not-prose relative', frameClass]">
     <div
       v-if="badge"
-      class="absolute top-3 right-3 z-10 rounded-full border border-border-strong bg-surface-raised px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-fg uppercase"
+      class="absolute top-3 right-3 z-10 rounded-full bg-surface-raised px-2.5 py-0.5 text-[11px] font-medium text-fg"
     >
       {{ badge }}
     </div>
 
     <div
       :class="[
-        'relative overflow-hidden bg-bg-muted',
-        frame === 'inline-pill' ? 'h-20 w-28 shrink-0 rounded-xl' : 'aspect-video w-full',
-        frame === 'sticker' || frame === 'polaroid' ? 'rounded-xl' : '',
+        'relative overflow-hidden rounded-[var(--radius-md)] bg-bg-muted',
+        frame === 'inline-pill' ? 'h-20 w-28 shrink-0' : 'aspect-video w-full',
       ]"
     >
       <div v-if="loading" class="h-full w-full animate-pulse bg-bg-inset" />
@@ -111,7 +104,7 @@ const frameClass = computed(() => {
       v-if="caption || finalCredit"
       :class="[
         'flex items-center justify-between gap-2 text-xs',
-        frame === 'inline-pill' ? 'min-w-0 flex-1 flex-col items-start' : 'px-3.5 py-2.5',
+        frame === 'inline-pill' ? 'min-w-0 flex-1 flex-col items-start' : 'pt-2',
       ]"
     >
       <span v-if="caption" class="font-medium text-fg-secondary">{{ caption }}</span>

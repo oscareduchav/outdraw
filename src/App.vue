@@ -1,7 +1,8 @@
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { PanelRight, Plus, Send, Trash2 } from '@lucide/vue'
 import BoardToolbar from './components/BoardToolbar.vue'
+import RevealDock from './components/RevealDock.vue'
 import SceneCentered from './components/SceneCentered.vue'
 import SceneCanvas from './components/SceneCanvas.vue'
 import SceneRenderer from './components/SceneRenderer.vue'
@@ -22,18 +23,21 @@ const transcript = ref([])
 const interim = ref('')
 const cues = ref([])
 const inputDraft = ref('')
+const draftEl = ref(null)
 const marginOpen = ref(false)
+const chromePinned = ref(false)
 const micActive = ref(false)
 const micLevel = ref(0)
 const micError = ref('')
-const lastSubtitle = ref('')
+const caption = ref('')
 const streaming = ref(false)
 const forceNewScene = ref(false)
 
 let micSession = null
-let demoTimer = null
 let demoIndex = 0
 let sceneSeq = 0
+let captionTimer = null
+let errorTimer = null
 
 const activeLayoutComponent = computed(() => (layout.value === 'canvas' ? SceneCanvas : SceneCentered))
 
@@ -42,6 +46,19 @@ function togglePack(packId) {
     ? packs.value.filter((id) => id !== packId)
     : [...packs.value, packId]
   packs.value = normalizePackIds(next)
+}
+
+/** Captions are a glance, not a log: they fade a few seconds after the sentence lands. */
+function showCaption(text) {
+  caption.value = text
+  clearTimeout(captionTimer)
+  captionTimer = setTimeout(() => (caption.value = ''), 5000)
+}
+
+function showError(text) {
+  micError.value = text
+  clearTimeout(errorTimer)
+  errorTimer = setTimeout(() => (micError.value = ''), 8000)
 }
 
 async function processSpokenTurn(text, { newScene = false } = {}) {
@@ -63,14 +80,7 @@ async function processSpokenTurn(text, { newScene = false } = {}) {
     targetId = `scene_${++sceneSeq}`
     scenes.value = [
       ...scenes.value,
-      {
-        id: targetId,
-        prompt: clean,
-        packs: currentPacks,
-        mode: currentMode,
-        code: '',
-        streaming: true,
-      },
+      { id: targetId, prompt: clean, packs: currentPacks, mode: currentMode, code: '', streaming: true },
     ]
   } else {
     targetId = activeScene.id
@@ -79,16 +89,6 @@ async function processSpokenTurn(text, { newScene = false } = {}) {
   }
 
   streaming.value = true
-
-  if (currentMode === 'teacher') {
-    cues.value = [
-      {
-        kind: 'Acompañamiento',
-        text: `Turno analizado (${depth.value}): refuerza con un ejemplo concreto si alguien pregunta.`,
-      },
-      ...cues.value,
-    ]
-  }
 
   try {
     const res = await fetch('/api/board/stream', {
@@ -139,22 +139,10 @@ async function processSpokenTurn(text, { newScene = false } = {}) {
               const nextId = `scene_${++sceneSeq}`
               scenes.value = [
                 ...scenes.value,
-                {
-                  id: nextId,
-                  prompt: clean,
-                  packs: currentPacks,
-                  mode: currentMode,
-                  code: payload.code,
-                  streaming: false,
-                },
+                { id: nextId, prompt: clean, packs: currentPacks, mode: currentMode, code: payload.code, streaming: false },
               ]
             } else {
-              updateScene(targetId, {
-                code: payload.code,
-                packs: currentPacks,
-                mode: currentMode,
-                streaming: false,
-              })
+              updateScene(targetId, { code: payload.code, packs: currentPacks, mode: currentMode, streaming: false })
             }
           }
         } catch {
@@ -163,22 +151,12 @@ async function processSpokenTurn(text, { newScene = false } = {}) {
       }
     }
   } catch (err) {
-    if (shouldStartFresh) {
-      updateScene(targetId, {
-        code: `root = Board([c1])\nc1 = Callout("warning", "No pude conectar con /api/board/stream (${err?.message || 'error'}).", "Sin conexión")`,
-        streaming: false,
-      })
-    } else {
-      updateScene(targetId, { streaming: false })
-    }
+    showError(`No pude conectar con la pizarra (${err?.message || 'error'}).`)
+    if (shouldStartFresh) scenes.value = scenes.value.filter((s) => s.id !== targetId)
   } finally {
     updateScene(targetId, { streaming: false })
     streaming.value = false
   }
-}
-
-function getScene(id) {
-  return scenes.value.find((s) => s.id === id) || { code: '' }
 }
 
 function updateScene(id, patch) {
@@ -189,6 +167,8 @@ function submitDraft() {
   if (!inputDraft.value.trim()) return
   const text = inputDraft.value
   inputDraft.value = ''
+  draftEl.value?.blur()
+  chromePinned.value = false
   processSpokenTurn(text)
 }
 
@@ -199,6 +179,7 @@ async function toggleMic() {
     micActive.value = false
     micLevel.value = 0
     interim.value = ''
+    caption.value = ''
     return
   }
 
@@ -208,12 +189,11 @@ async function toggleMic() {
     onInterim: (txt) => (interim.value = txt),
     onFinal: (txt) => {
       interim.value = ''
-      lastSubtitle.value = txt
+      showCaption(txt)
       processSpokenTurn(txt)
     },
     onError: (err) => {
-      micError.value = String(err || 'Error de micrófono')
-      cues.value = [{ kind: 'Audio', text: `Micro: ${err}` }, ...cues.value]
+      showError(`Micro: ${err || 'error de micrófono'}`)
       micActive.value = false
       micLevel.value = 0
     },
@@ -226,7 +206,6 @@ async function toggleMic() {
 }
 
 function runDemo() {
-  clearTimeout(demoTimer)
   const stream = DEMO_STREAMS[harness.value === 'discord' ? 'discord' : harness.value === 'pitch' ? 'pitch' : 'class']
   const line = stream.lines[demoIndex % stream.lines.length]
   demoIndex++
@@ -238,141 +217,151 @@ function clearBoard() {
   transcript.value = []
   cues.value = []
   interim.value = ''
-  lastSubtitle.value = ''
+  caption.value = ''
   micError.value = ''
 }
 
+const SHORTCUTS = {
+  h: () => (chromePinned.value = !chromePinned.value),
+  '/': () => draftEl.value?.focus({ focusVisible: true }),
+  m: () => toggleMic(),
+  n: () => (forceNewScene.value = !forceNewScene.value),
+  t: () => (marginOpen.value = !marginOpen.value),
+  d: () => runDemo(),
+}
+
+function onKeydown(event) {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return
+  if (event.key === 'Escape') {
+    chromePinned.value = false
+    marginOpen.value = false
+    document.activeElement?.blur?.()
+    return
+  }
+  // Typing, picking from a select or drawing in Excalidraw must not trigger shortcuts.
+  if (event.target?.closest?.('input, textarea, select, [contenteditable="true"], .excalidraw')) return
+  const action = SHORTCUTS[event.key.toLowerCase()]
+  if (!action) return
+  event.preventDefault()
+  action()
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+
 onBeforeUnmount(() => {
-  clearTimeout(demoTimer)
+  window.removeEventListener('keydown', onKeydown)
+  clearTimeout(captionTimer)
+  clearTimeout(errorTimer)
   micSession?.stop()
 })
 </script>
 
 <template>
   <div class="min-h-dvh bg-bg text-fg">
-    <BoardToolbar
-      :mode="mode"
-      :packs="packs"
-      :layout="layout"
-      :cadence="cadence"
-      :depth="depth"
-      :harness="harness"
-      :mic-active="micActive"
-      :streaming="streaming"
-      @update:mode="mode = $event"
-      @toggle-pack="togglePack"
-      @update:layout="layout = $event"
-      @update:cadence="cadence = $event"
-      @update:depth="depth = $event"
-      @update:harness="harness = $event"
-      @toggle-mic="toggleMic"
-      @run-demo="runDemo"
-    />
+    <RevealDock side="top" :pinned="chromePinned" @tap-edge="chromePinned = !chromePinned">
+      <BoardToolbar
+        :mode="mode"
+        :packs="packs"
+        :layout="layout"
+        :cadence="cadence"
+        :depth="depth"
+        :harness="harness"
+        :mic-active="micActive"
+        @update:mode="mode = $event"
+        @toggle-pack="togglePack"
+        @update:layout="layout = $event"
+        @update:cadence="cadence = $event"
+        @update:depth="depth = $event"
+        @update:harness="harness = $event"
+        @toggle-mic="toggleMic"
+        @run-demo="runDemo"
+      />
+    </RevealDock>
 
-    <main
-      :class="[
-        'mx-auto pb-24',
-        marginOpen ? 'grid max-w-7xl gap-6 px-4 lg:grid-cols-[1fr_290px]' : 'max-w-6xl',
-      ]"
-    >
-      <component :is="activeLayoutComponent" :scenes="scenes">
+    <main :class="marginOpen ? 'lg:pr-80' : ''">
+      <div v-if="!scenes.length" class="flex min-h-dvh flex-col items-center justify-center gap-3 px-6 text-center" data-empty>
+        <h1 class="text-3xl font-semibold tracking-tight text-fg-faint">outdraw</h1>
+        <p class="text-xs text-fg-faint"><kbd>/</kbd> escribir · <kbd>M</kbd> micro · <kbd>H</kbd> controles</p>
+      </div>
+      <component :is="activeLayoutComponent" v-else :scenes="scenes">
         <template #default="{ scene }">
           <SceneRenderer :code="scene.code" :packs="scene.packs" :streaming="scene.streaming" />
         </template>
       </component>
-
-      <div v-if="marginOpen" class="pt-6">
-        <div class="sticky top-16">
-          <TeacherMargin :cues="cues" :mode="mode" :transcript="transcript" :interim="interim" />
-        </div>
-      </div>
     </main>
 
-    <!-- Live subtitles & mic level pill right above the footer -->
+    <aside v-if="marginOpen" class="fixed inset-y-0 right-0 z-40 w-80 max-w-[90vw] overflow-y-auto bg-bg-subtle shadow-lg">
+      <TeacherMargin :cues="cues" :mode="mode" :transcript="transcript" :interim="interim" @close="marginOpen = false" />
+    </aside>
+
+    <span
+      v-if="streaming"
+      class="pointer-events-none fixed top-3 right-3 z-20 size-1.5 animate-pulse rounded-full bg-fg-muted"
+      role="status"
+      aria-label="Generando"
+    />
+
+    <!-- Live captions: only while the mic is open (or to say why it is not). -->
     <div
-      v-if="micActive || interim || lastSubtitle || micError"
-      class="pointer-events-none fixed inset-x-0 bottom-14 z-20 flex justify-center px-4 pb-1"
+      v-if="micActive || micError"
+      class="pointer-events-none fixed inset-x-0 bottom-4 z-20 flex justify-center px-6"
+      data-captions
     >
-      <div class="pointer-events-auto flex max-w-2xl items-center gap-2.5 rounded-full border border-border-strong bg-surface-raised/95 px-3.5 py-1.5 text-xs shadow-sm backdrop-blur">
-        <span
-          v-if="micActive"
-          class="inline-flex items-end gap-0.5 h-3.5"
-          title="Nivel de micro"
-        >
+      <p class="flex max-w-2xl items-center gap-2 rounded-full bg-bg/80 px-3 py-1 text-sm text-fg-muted backdrop-blur" aria-live="polite">
+        <span v-if="micActive" class="inline-flex h-3 shrink-0 items-center gap-0.5" aria-label="Micro abierto">
           <span
-            v-for="bar in 4"
+            v-for="bar in 3"
             :key="bar"
-            class="w-0.5 rounded-full bg-fg transition-all duration-75"
-            :style="{ height: `${Math.max(25, Math.min(100, micLevel * 100 * (0.5 + bar * 0.25)))}%` }"
+            class="w-0.5 rounded-full bg-fg-muted transition-all duration-75"
+            :style="{ height: `${Math.max(25, Math.min(100, micLevel * 100 * (0.5 + bar * 0.3)))}%` }"
           />
         </span>
-        <span v-if="micError" class="font-medium text-red-600 dark:text-red-400">
-          {{ micError }}
-        </span>
-        <span v-else-if="interim" class="italic text-fg-muted">
-          {{ interim }}
-        </span>
-        <span v-else-if="lastSubtitle" class="text-fg">
-          «{{ lastSubtitle }}»
-        </span>
-        <span v-else class="text-fg-faint">
-          Micro abierto — habla normal y al hacer pausa se transcribe…
-        </span>
-      </div>
+        <span v-if="micError" class="text-fg">{{ micError }}</span>
+        <span v-else-if="interim" class="italic">{{ interim }}</span>
+        <span v-else-if="caption" class="line-clamp-2">{{ caption }}</span>
+      </p>
     </div>
 
-    <!-- Quiet flat bottom audio / cue input bar -->
-    <footer class="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-bg/95 backdrop-blur">
-      <div class="mx-auto flex max-w-4xl items-center gap-2 px-4 py-2.5">
+    <RevealDock side="bottom" :pinned="chromePinned" @tap-edge="chromePinned = !chromePinned">
+      <div class="flex w-[min(40rem,calc(100vw-20px))] items-center gap-1.5 rounded-2xl bg-bg-subtle/95 p-1.5 text-xs shadow-lg backdrop-blur">
         <input
+          ref="draftEl"
           v-model="inputDraft"
           type="text"
-          placeholder="Habla por el micro o escribe aquí una frase suelta para visualizar..."
-          class="min-w-0 flex-1 rounded-[var(--radius-lg)] bg-bg-muted px-3.5 py-2 text-sm text-fg placeholder:text-fg-faint focus:outline-none"
+          aria-label="Frase para visualizar"
+          placeholder="Escribe una frase para visualizar…"
+          class="min-w-0 flex-1 rounded-[var(--radius-lg)] bg-bg-muted px-3 py-2 text-sm text-fg placeholder:text-fg-faint focus:outline-none"
           @keydown.enter="submitDraft"
         />
-        <button
-          type="button"
-          class="inline-flex items-center gap-1.5 rounded-[var(--radius-lg)] bg-bg-inset px-3 py-2 text-xs font-medium text-fg hover:bg-surface-sunk"
-          @click="submitDraft"
-        >
+        <button type="button" class="od-tool" aria-label="Visualizar" title="Visualizar" @click="submitDraft">
           <Send class="size-3.5" />
-          Visualizar
         </button>
         <button
-          v-if="scenes.length"
           type="button"
-          title="La siguiente frase abrirá una escena nueva en vez de actualizar la actual"
-          :class="[
-            'inline-flex items-center gap-1 rounded-[var(--radius-lg)] px-2.5 py-2 text-xs font-medium transition',
-            forceNewScene ? 'bg-fg text-bg' : 'bg-bg-muted text-fg-secondary hover:text-fg',
-          ]"
+          class="od-tool"
+          :class="{ 'od-tool--on': forceNewScene }"
+          :aria-pressed="forceNewScene"
+          title="La siguiente frase abre una escena nueva (N)"
           @click="forceNewScene = !forceNewScene"
         >
           <Plus class="size-3.5" />
-          Escena
+          <span>Escena</span>
         </button>
         <button
           type="button"
-          title="Transcripción y notas al margen"
-          :class="[
-            'rounded-[var(--radius-lg)] p-2 transition',
-            marginOpen ? 'bg-fg text-bg' : 'bg-bg-muted text-fg-muted hover:text-fg',
-          ]"
+          class="od-tool"
+          :class="{ 'od-tool--on': marginOpen }"
+          :aria-pressed="marginOpen"
+          aria-label="Transcripción y notas"
+          title="Transcripción y notas (T)"
           @click="marginOpen = !marginOpen"
         >
-          <PanelRight class="size-4" />
+          <PanelRight class="size-3.5" />
         </button>
-        <button
-          v-if="scenes.length"
-          type="button"
-          title="Limpiar pizarra"
-          class="rounded-[var(--radius-lg)] bg-bg-muted p-2 text-fg-muted hover:text-fg"
-          @click="clearBoard"
-        >
-          <Trash2 class="size-4" />
+        <button v-if="scenes.length" type="button" class="od-tool" aria-label="Limpiar pizarra" title="Limpiar pizarra" @click="clearBoard">
+          <Trash2 class="size-3.5" />
         </button>
       </div>
-    </footer>
+    </RevealDock>
   </div>
 </template>

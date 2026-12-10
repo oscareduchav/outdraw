@@ -57,21 +57,19 @@ onBeforeUnmount(() => {
 
 <template>
   <figure
-    class="od-excali not-prose my-4 overflow-hidden rounded-[var(--radius-xl)] bg-bg-subtle"
+    class="od-excali group not-prose relative my-2 overflow-hidden"
     :class="{ 'od-excali--view': !editable }"
   >
-    <div class="flex items-center justify-between gap-3 px-4 pt-3 pb-2">
-      <span v-if="title" class="text-sm font-medium text-fg-secondary">{{ title }}</span>
-      <span v-else class="text-xs text-fg-muted">Excalidraw</span>
-      <button
-        type="button"
-        class="inline-flex items-center gap-1.5 rounded-[var(--radius-md)] bg-bg-muted px-2.5 py-1 text-xs font-medium text-fg-secondary transition hover:bg-bg-inset hover:text-fg"
-        @click="editable = !editable"
-      >
-        <component :is="editable ? Eye : PencilLine" class="size-3.5" />
-        {{ editable ? 'View only' : 'Edit sketch' }}
-      </button>
-    </div>
+    <p v-if="title" class="pb-2 text-sm font-medium text-fg-secondary">{{ title }}</p>
+    <button
+      type="button"
+      class="od-reveal od-tool absolute top-0 right-0 z-10 text-xs"
+      :class="{ 'od-reveal--on': editable }"
+      @click="editable = !editable"
+    >
+      <component :is="editable ? Eye : PencilLine" class="size-3.5" />
+      {{ editable ? 'Solo ver' : 'Editar boceto' }}
+    </button>
 
     <div
       ref="container"
@@ -79,7 +77,7 @@ onBeforeUnmount(() => {
       :style="{ height: `${Math.max(240, height)}px` }"
     />
 
-    <figcaption v-if="caption" class="px-4 py-2 text-xs text-fg-muted">
+    <figcaption v-if="caption" class="pt-1 text-xs text-fg-muted">
       {{ caption }}
     </figcaption>
   </figure>
@@ -90,14 +88,16 @@ onBeforeUnmount(() => {
   height: 100%;
 }
 .od-excali--view .App-menu_top,
-.od-excali--view .App-bottom-bar {
+.od-excali--view .App-bottom-bar,
+.od-excali--view .App-menu_bottom,
+.od-excali--view .layer-ui__wrapper__footer {
   display: none;
 }
 .od-excali .excalidraw {
   --shadow-island: none;
   --modal-shadow: none;
   --sidebar-shadow: none;
-  --default-bg-color: var(--color-bg-subtle);
+  --default-bg-color: var(--color-bg);
   --island-bg-color: var(--color-bg-muted);
   --default-border-color: var(--color-border);
   --color-primary: var(--color-fg);
@@ -109,7 +109,7 @@ onBeforeUnmount(() => {
 }
 
 .od-excali .excalidraw.theme--dark {
-  --default-bg-color: var(--color-bg-subtle);
+  --default-bg-color: var(--color-bg);
   --island-bg-color: var(--color-bg-muted);
   --default-border-color: var(--color-border);
   --color-primary: var(--color-fg);

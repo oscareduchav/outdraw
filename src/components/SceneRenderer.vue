@@ -41,8 +41,8 @@ function onError(errors) {
       :is-streaming="streaming"
       @error="onError"
     />
-    <div v-else-if="streaming" class="rounded-[var(--radius-xl)] bg-bg-subtle p-5 text-sm text-fg-muted">
-      Generando bloque visual...
+    <div v-else-if="streaming" class="flex justify-center py-6" role="status" aria-label="Generando">
+      <span class="size-2 animate-pulse rounded-full bg-fg-faint" />
     </div>
     <pre
       v-else-if="code"

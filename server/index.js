@@ -227,5 +227,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const PORT = Number(process.env.PORT) || 3001
   createApp().listen(PORT, '127.0.0.1', () => {
     console.log(`outdraw server listening on http://127.0.0.1:${PORT}`)
+    // Load the local model and embed the meme bank now, not on the first spoken sentence.
+    rankMemes('warm up', { k: 1 })
+      .then(([best]) => console.log(`[outdraw] meme matching: ${best?.method || 'unavailable'}`))
+      .catch((err) => console.warn(`[outdraw] warm-up failed: ${err?.message || err}`))
   })
 }
