@@ -32,6 +32,7 @@ En reposo la pantalla enseña la explicación y nada más. Los controles aparece
 ## Qué puedes hacer hoy
 
 - **Hablar y ver cómo se construye la pizarra.** El gate une frases a medias, ignora las muletillas en español e inglés y abre una escena nueva cuando cambias de tema.
+- **No perder la pizarra mientras cambia.** La escena se actualiza bloque a bloque según llega la respuesta. Las frases se procesan de una en una y, si el modelo falla o manda algo que no se puede dibujar, se queda la última pizarra buena y sale un aviso corto.
 - **Elegir cómo dibuja.** Combina **Elastic** (diagramas, gráficas, pasos), **Excalidraw** (bocetos editables) y **Gen-Z** (memes, tickets, tier lists, icebergs, bingo, chats y más).
 - **Soltar un meme que encaje.** 19 plantillas locales de arte en dominio público, fotos CC0 y dibujos propios, con cajas de texto ancladas y votos a favor, meh y en contra.
 - **Dar clase con un susurro al oído.** En modo `Profe`, avisos privados y cortos proponen una pregunta de control o una pausa, espaciados según la `Asiduidad`.

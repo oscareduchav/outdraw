@@ -32,6 +32,7 @@ At rest the screen shows the explanation and nothing else. Controls appear when 
 ## What you can do today
 
 - **Talk and watch the board build.** The gate joins half sentences, ignores filler in Spanish and English, and opens a new scene when the topic changes.
+- **Keep the board while it changes.** A scene updates block by block as the answer streams. Sentences are handled one at a time, and if the model fails or sends something that cannot be drawn, the last good board stays and a short notice says so.
 - **Pick how it draws.** Combine **Elastic** (diagrams, charts, steps), **Excalidraw** (editable sketches) and **Gen-Z** (memes, receipts, tier lists, icebergs, bingo, DM threads and more).
 - **Drop a meme that fits.** 19 local templates from public domain art, CC0 photos and original drawings, with anchored text boxes and upvote, meh and downvote reactions.
 - **Teach with a whisper.** In `Profe` mode, short private cues suggest a check-in question or a pause, spaced by the `Asiduidad` setting.
