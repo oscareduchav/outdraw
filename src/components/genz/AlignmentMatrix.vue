@@ -1,0 +1,41 @@
+<script setup>
+import { computed } from 'vue'
+
+const props = defineProps({
+  title: { type: String, default: '' },
+  xAxis: { type: Array, default: () => [] },
+  yAxis: { type: Array, default: () => [] },
+  cells: { type: Array, default: () => [] },
+})
+
+const size = computed(() => (props.cells.length > 4 ? 3 : 2))
+// Row-major, top-left first; pad so a half-streamed matrix keeps its shape.
+const grid = computed(() =>
+  Array.from({ length: size.value * size.value }, (_, i) => props.cells[i] || { label: '', items: [] }),
+)
+</script>
+
+<template>
+  <section class="not-prose">
+    <h3 v-if="title" class="mb-3 text-xl font-semibold tracking-tight text-fg">{{ title }}</h3>
+    <div class="grid grid-cols-[1.5rem_1fr] gap-x-2">
+      <div class="flex flex-col items-center justify-between py-1 text-xs text-fg-muted [writing-mode:vertical-rl] rotate-180">
+        <span>{{ yAxis[0] }}</span>
+        <span>{{ yAxis[1] }}</span>
+      </div>
+      <div class="grid gap-0.5 overflow-hidden rounded-[var(--radius-lg)]" :style="{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }">
+        <div v-for="(cell, i) in grid" :key="i" class="flex min-h-28 flex-col gap-1.5 bg-bg-muted p-3">
+          <p class="text-sm font-semibold text-fg">{{ cell.label }}</p>
+          <ul class="space-y-0.5 text-sm text-fg-secondary">
+            <li v-for="(item, j) in cell.items || []" :key="j">{{ item }}</li>
+          </ul>
+        </div>
+      </div>
+      <span />
+      <div class="mt-1.5 flex justify-between text-xs text-fg-muted">
+        <span>{{ xAxis[0] }}</span>
+        <span>{{ xAxis[1] }}</span>
+      </div>
+    </div>
+  </section>
+</template>

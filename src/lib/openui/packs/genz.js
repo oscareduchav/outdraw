@@ -5,11 +5,18 @@ import MemeCardView from '../../../components/MemeCard.vue'
 import ReactionBurstView from '../../../components/ReactionBurst.vue'
 import HotTakePollView from '../../../components/HotTakePoll.vue'
 import VibeCheckView from '../../../components/VibeCheck.vue'
-import { COLORS } from '../colors.js'
-import { list, makeRenderer } from '../shared.js'
+import ThermalReceiptView from '../../../components/genz/ThermalReceipt.vue'
+import TierListView from '../../../components/genz/TierList.vue'
+import AlignmentMatrixView from '../../../components/genz/AlignmentMatrix.vue'
+import IcebergChartView from '../../../components/genz/IcebergChart.vue'
+import RetroDialogView from '../../../components/genz/RetroDialog.vue'
+import BingoCardView from '../../../components/genz/BingoCard.vue'
+import StarterPackView from '../../../components/genz/StarterPack.vue'
+import DmThreadCardView from '../../../components/genz/DmThreadCard.vue'
+import { list, makeRenderer, textOf } from '../shared.js'
 import { createWebImageComponent } from './media.js'
 
-const AccentColor = z.enum(COLORS)
+const strings = (value) => list(value).map(textOf).filter(Boolean)
 
 export function createGenzPack({ stub = false } = {}) {
   const r = stub ? () => null : makeRenderer
@@ -18,83 +25,45 @@ export function createGenzPack({ stub = false } = {}) {
   const MemeCard = defineComponent({
     name: 'MemeCard',
     description:
-      'Renders a reaction or classic Imgflip meme card with local CSS captions. Use templateId ("181913649" Drake Hotline Bling, "87743020" Two Buttons, "112126428" Distracted Boyfriend, "129242436" Change My Mind, "217743513" UNO Draw 25, "93895088" Expanding Brain, "188390779" Woman Yelling At Cat, "97984" Disaster Girl, "252600902" Always Has Been) or a search query.',
+      'A meme from the local bank. `template` is a bank id; `slots` fills its anchored text boxes in order. Short lowercase lines.',
     props: z.object({
-      title: z.string(),
-      layout: z.enum(['trap-card', 'classic', 'two-panel', 'reaction-quote']).optional(),
-      templateId: z.string().optional(),
+      template: z.string(),
+      slots: z.array(z.string()).max(4),
+      caption: z.string().optional(),
       query: z.string().optional(),
-      src: z.string().optional(),
-      topText: z.string().optional(),
-      bottomText: z.string().optional(),
-      panels: z.array(z.string()).max(4).optional(),
-      rarityTag: z.string().optional(),
-      effectText: z.string().optional(),
     }),
-    component: r((props) =>
-      h(MemeCardView, {
-        title: props.title || '',
-        layout: props.layout || 'trap-card',
-        templateId: props.templateId || '',
-        query: props.query || '',
-        src: props.src || '',
-        topText: props.topText || '',
-        bottomText: props.bottomText || '',
-        panels: list(props.panels),
-        rarityTag: props.rarityTag || 'REACTION',
-        effectText: props.effectText || '',
-      }),
+    component: r(({ template = '', slots, caption = '', query = '' }) =>
+      h(MemeCardView, { template, slots: list(slots).map(textOf), caption, query }),
     ),
   })
 
   const ReactionBurst = defineComponent({
     name: 'ReactionBurst',
-    description: 'Compact die-cut sticker cluster for sharp comedic punctuation or hype.',
+    description: 'One deadpan line, large, with a few tappable reactions underneath.',
     props: z.object({
       headline: z.string(),
-      stickers: z
-        .array(
-          z.object({
-            label: z.string(),
-            shape: z.enum(['pill', 'starburst', 'oval', 'tape']).optional(),
-            color: AccentColor.optional(),
-            tiltDeg: z.number().min(-12).max(12).optional(),
-          }),
-        )
-        .min(1)
-        .max(5),
+      reactions: z.array(z.string()).max(5),
       subtext: z.string().optional(),
     }),
-    component: r(({ headline = '', stickers, subtext = '' }) =>
-      h(ReactionBurstView, { headline, stickers: list(stickers), subtext }),
+    component: r(({ headline = '', reactions, subtext = '' }) =>
+      h(ReactionBurstView, { headline, reactions: strings(reactions), subtext }),
     ),
   })
 
   const HotTakePoll = defineComponent({
     name: 'HotTakePoll',
-    description: 'Live clickable 2-to-4 option poll card for sparking room or call debate.',
+    description: 'Clickable 2 to 4 option poll to get the room to commit to an opinion.',
     props: z.object({
       prompt: z.string(),
-      tag: z.string().optional(),
-      options: z
-        .array(
-          z.object({
-            id: z.string(),
-            label: z.string(),
-            votes: z.number().optional(),
-          }),
-        )
-        .min(2)
-        .max(4),
+      options: z.array(z.object({ id: z.string(), label: z.string(), votes: z.number().optional() })).min(2).max(4),
+      note: z.string().optional(),
     }),
-    component: r(({ prompt = '', tag = 'HOT TAKE', options }) =>
-      h(HotTakePollView, { prompt, tag, options: list(options) }),
-    ),
+    component: r(({ prompt = '', options, note = '' }) => h(HotTakePollView, { prompt, options: list(options), note })),
   })
 
   const VibeCheck = defineComponent({
     name: 'VibeCheck',
-    description: 'Segmented status meter summarizing the room vibe, hype or comprehension with a punchy verdict.',
+    description: 'A 0-100 gauge with a dry verdict about how the room or the idea is doing.',
     props: z.object({
       label: z.string(),
       score: z.number().min(0).max(100),
@@ -103,21 +72,131 @@ export function createGenzPack({ stub = false } = {}) {
       rightPole: z.string().optional(),
       tags: z.array(z.string()).max(4).optional(),
     }),
-    component: r(({ label = 'VIBE CHECK', score = 50, verdict = '', leftPole, rightPole, tags }) =>
-      h(VibeCheckView, { label, score, verdict, leftPole, rightPole, tags: list(tags) }),
+    component: r(({ label = '', score = 50, verdict = '', leftPole = '', rightPole = '', tags }) =>
+      h(VibeCheckView, { label, score, verdict, leftPole, rightPole, tags: strings(tags) }),
     ),
   })
+
+  const ThermalReceipt = defineComponent({
+    name: 'ThermalReceipt',
+    description: 'Itemised till receipt: session recaps, the real cost of an excuse, what a decision adds up to.',
+    props: z.object({
+      title: z.string(),
+      items: z.array(z.object({ label: z.string(), value: z.string() })).min(1).max(8),
+      total: z.object({ label: z.string(), value: z.string() }).optional(),
+      footer: z.string().optional(),
+    }),
+    component: r(({ title = '', items, total, footer = '' }) =>
+      h(ThermalReceiptView, { title, items: list(items), total: total || null, footer }),
+    ),
+  })
+
+  const TierList = defineComponent({
+    name: 'TierList',
+    description: 'S to F ranking rows comparing options.',
+    props: z.object({
+      title: z.string(),
+      tiers: z.array(z.object({ tier: z.enum(['S', 'A', 'B', 'C', 'D', 'F']), items: z.array(z.string()) })).min(2).max(6),
+    }),
+    component: r(({ title = '', tiers }) => h(TierListView, { title, tiers: list(tiers) })),
+  })
+
+  const AlignmentMatrix = defineComponent({
+    name: 'AlignmentMatrix',
+    description:
+      'A 2x2 (4 cells) or 3x3 (9 cells) grid placing ideas, tools or people on two axes. Cells go row by row from top-left.',
+    props: z.object({
+      title: z.string(),
+      xAxis: z.array(z.string()).describe('[left end, right end]'),
+      yAxis: z.array(z.string()).describe('[top end, bottom end]'),
+      cells: z.array(z.object({ label: z.string(), items: z.array(z.string()).optional() })).min(4).max(9),
+    }),
+    component: r(({ title = '', xAxis, yAxis, cells }) =>
+      h(AlignmentMatrixView, { title, xAxis: strings(xAxis), yAxis: strings(yAxis), cells: list(cells) }),
+    ),
+  })
+
+  const IcebergChart = defineComponent({
+    name: 'IcebergChart',
+    description: 'Layers from what everyone knows (top) to what almost nobody does (bottom); deeper layers reveal on click.',
+    props: z.object({
+      title: z.string(),
+      layers: z.array(z.object({ label: z.string(), items: z.array(z.string()) })).min(2).max(5),
+    }),
+    component: r(({ title = '', layers }) => h(IcebergChartView, { title, layers: list(layers) })),
+  })
+
+  const RetroDialog = defineComponent({
+    name: 'RetroDialog',
+    description: 'Monochrome old-OS dialog window for a punchy interruption, a yes/no or a fake error log.',
+    props: z.object({
+      title: z.string(),
+      message: z.string(),
+      kind: z.enum(['alert', 'confirm', 'log']).optional(),
+      buttons: z.array(z.string()).max(3).optional(),
+      lines: z.array(z.string()).max(8).optional(),
+    }),
+    component: r(({ title = '', message = '', kind = 'alert', buttons, lines }) =>
+      h(RetroDialogView, { title, message, kind, buttons: strings(buttons), lines: strings(lines) }),
+    ),
+  })
+
+  const BingoCard = defineComponent({
+    name: 'BingoCard',
+    description: 'Clickable bingo of 9 (3x3) or 16 (4x4) things that keep happening in this class or call.',
+    props: z.object({ title: z.string(), cells: z.array(z.string()).min(9).max(16) }),
+    component: r(({ title = '', cells }) => h(BingoCardView, { title, cells: strings(cells) })),
+  })
+
+  const StarterPack = defineComponent({
+    name: 'StarterPack',
+    description: 'Collage of 3 to 6 things that define an archetype or stack. The first item is the biggest.',
+    props: z.object({
+      title: z.string(),
+      items: z.array(z.object({ label: z.string(), note: z.string().optional() })).min(3).max(6),
+    }),
+    component: r(({ title = '', items }) => h(StarterPackView, { title, items: list(items) })),
+  })
+
+  const DmThreadCard = defineComponent({
+    name: 'DmThreadCard',
+    description: 'Short chat thread dramatising two points of view. 2 to 8 messages.',
+    props: z.object({
+      messages: z.array(z.object({ from: z.string(), text: z.string(), side: z.enum(['left', 'right']).optional() })).min(2).max(8),
+      title: z.string().optional(),
+      status: z.string().optional(),
+    }),
+    component: r(({ messages, title = '', status = '' }) =>
+      h(DmThreadCardView, { messages: list(messages), title, status }),
+    ),
+  })
+
+  const blocks = [
+    WebImage,
+    MemeCard,
+    ReactionBurst,
+    HotTakePoll,
+    VibeCheck,
+    ThermalReceipt,
+    TierList,
+    AlignmentMatrix,
+    IcebergChart,
+    RetroDialog,
+    BingoCard,
+    StarterPack,
+    DmThreadCard,
+  ]
 
   return {
     id: 'genz',
     label: 'Gen-Z / Memes',
-    description: 'Memes (Imgflip + custom captions), web images, die-cut reaction stickers, live polls and vibe meters.',
-    components: [WebImage, MemeCard, ReactionBurst, HotTakePoll, VibeCheck],
-    blockRefs: [WebImage.ref, MemeCard.ref, ReactionBurst.ref, HotTakePoll.ref, VibeCheck.ref],
+    description:
+      'Slot-anchored local memes, receipts, tier lists, matrices, icebergs, old-OS dialogs, bingo, starter packs, DM threads, polls and vibe gauges.',
+    components: blocks,
+    blockRefs: blocks.map((c) => c.ref),
     promptRules: [
-      'When using the Gen-Z pack, react punchily with `MemeCard`, `WebImage`, `ReactionBurst`, `HotTakePoll` or `VibeCheck` — zero corporate filler.',
-      'Prefer `WebImage` with a sharp `query` whenever an actual real-world photo or visual reference lands the point.',
-      'Keep captions snappy (under 8 words per line) so cards look native and punchy.',
+      'Write in the speaker\'s language (Spanish or English), lowercase, short and deadpan. No exclamation marks, no ALL CAPS.',
+      'Pick one format that fits the moment instead of stacking several jokes.',
     ],
   }
 }

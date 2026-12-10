@@ -1,46 +1,35 @@
 <script setup>
-defineProps({
-  label: { type: String, default: 'VIBE CHECK' },
+import { computed } from 'vue'
+
+const props = defineProps({
+  label: { type: String, default: '' },
   score: { type: Number, default: 50 },
   verdict: { type: String, default: '' },
-  leftPole: { type: String, default: 'cooked' },
-  rightPole: { type: String, default: 'locked in' },
+  leftPole: { type: String, default: '' },
+  rightPole: { type: String, default: '' },
   tags: { type: Array, default: () => [] },
 })
+
+const value = computed(() => Math.max(0, Math.min(100, Math.round(Number(props.score) || 0))))
 </script>
 
 <template>
-  <section class="not-prose rounded-[var(--radius-xl)] border border-border bg-bg-subtle p-4">
-    <div class="mb-2 flex items-baseline justify-between gap-3">
-      <span class="text-xs font-semibold tracking-wider text-fg-muted uppercase">{{ label }}</span>
-      <div class="flex items-center gap-2">
-        <span class="text-2xl font-bold tabular-nums text-fg">{{ Math.max(0, Math.min(100, Math.round(score))) }}%</span>
-        <span v-if="verdict" class="rounded bg-fg px-2 py-0.5 text-xs font-bold text-bg uppercase">
-          {{ verdict }}
-        </span>
-      </div>
+  <section class="not-prose">
+    <p class="text-sm text-fg-muted">{{ label }}</p>
+    <div class="mt-0.5 flex items-baseline justify-between gap-4">
+      <p class="text-2xl font-semibold tracking-tight text-fg">{{ verdict }}</p>
+      <p class="text-2xl tabular-nums text-fg-faint">{{ value }}</p>
     </div>
 
-    <div class="h-2.5 w-full overflow-hidden rounded-full bg-bg-inset">
-      <div
-        class="h-full rounded-full bg-fg transition-all duration-300"
-        :style="{ width: `${Math.max(0, Math.min(100, score))}%` }"
-      />
+    <div class="relative mt-3 h-1 rounded-full bg-bg-inset">
+      <div class="h-full rounded-full bg-fg transition-all duration-500" :style="{ width: `${value}%` }" />
     </div>
 
-    <div class="mt-1.5 flex items-center justify-between text-[11px] text-fg-faint">
+    <div v-if="leftPole || rightPole" class="mt-1.5 flex justify-between text-xs text-fg-faint">
       <span>{{ leftPole }}</span>
       <span>{{ rightPole }}</span>
     </div>
 
-    <div v-if="tags?.length" class="mt-3 flex flex-wrap gap-1.5">
-      <span
-        v-for="(t, i) in tags"
-        :key="i"
-        class="rounded-full bg-bg-muted px-2.5 py-0.5 text-[11px] text-fg-secondary"
-      >
-        {{ t }}
-      </span>
-    </div>
+    <p v-if="tags.length" class="mt-2 text-xs text-fg-muted">{{ tags.join(' · ') }}</p>
   </section>
 </template>

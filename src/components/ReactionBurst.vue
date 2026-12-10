@@ -1,44 +1,31 @@
 <script setup>
-import { COLOR_VALUES } from '../lib/openui/colors.js'
+import { ref } from 'vue'
 
 defineProps({
   headline: { type: String, default: '' },
-  stickers: { type: Array, default: () => [] },
+  reactions: { type: Array, default: () => [] },
   subtext: { type: String, default: '' },
 })
 
-function badgeStyle(sticker, idx) {
-  const deg = typeof sticker.tiltDeg === 'number' ? sticker.tiltDeg : (idx % 2 === 0 ? -3 : 3)
-  const color = COLOR_VALUES[sticker.color] || 'var(--color-fg)'
-  return {
-    transform: `rotate(${deg}deg)`,
-    '--sticker-c': color,
-  }
-}
+const counts = ref({})
+const tap = (label) => (counts.value = { ...counts.value, [label]: (counts.value[label] || 0) + 1 })
 </script>
 
 <template>
-  <section class="not-prose rounded-[var(--radius-xl)] border border-border bg-bg-subtle p-5">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <h3 class="text-xl font-bold tracking-tight text-fg">{{ headline }}</h3>
-        <p v-if="subtext" class="mt-1 text-xs text-fg-muted">{{ subtext }}</p>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2.5">
-        <span
-          v-for="(s, i) in stickers"
-          :key="i"
-          :style="badgeStyle(s, i)"
-          :class="[
-            'inline-flex items-center border-2 border-fg px-3 py-1 text-xs font-bold tracking-wide uppercase shadow-[3px_3px_0_var(--color-border-strong)] transition-transform',
-            s.shape === 'oval' ? 'rounded-[50%] px-4' : s.shape === 'tape' ? 'rounded-sm' : 'rounded-full',
-          ]"
-          class="bg-[color-mix(in_oklab,var(--sticker-c)_18%,var(--color-surface-raised))] text-fg"
-        >
-          {{ s.label }}
-        </span>
-      </div>
+  <section class="not-prose flex flex-col items-center gap-3 py-2 text-center">
+    <p class="text-3xl leading-tight font-semibold tracking-tight text-balance text-fg">{{ headline }}</p>
+    <p v-if="subtext" class="text-sm text-fg-muted">{{ subtext }}</p>
+    <div v-if="reactions.length" class="flex flex-wrap justify-center gap-1.5">
+      <button
+        v-for="(label, i) in reactions"
+        :key="i"
+        type="button"
+        class="rounded-full bg-bg-inset px-3 py-1 text-sm text-fg-secondary transition hover:bg-surface-sunk hover:text-fg"
+        @click="tap(label)"
+      >
+        {{ label }}
+        <span v-if="counts[label]" class="ml-1 tabular-nums text-fg-muted">{{ counts[label] }}</span>
+      </button>
     </div>
   </section>
 </template>

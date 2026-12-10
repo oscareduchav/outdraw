@@ -1,3 +1,5 @@
+import { VOICE_RULES } from './genzVoice.js'
+
 /**
  * Builds the OpenUI Lang system prompt cleanly in plain Node from active Outdraw axes
  * (mode, packs, layout, cadence, depth, harness), without importing .vue files.
@@ -32,11 +34,26 @@ const PACK_SPECS = {
 - SketchNotes(title, points: string[], caption?, height?): sketchy sticky-note grid in Excalidraw.`,
 
   genz: `
-- MemeCard(title, layout?: "trap-card" | "classic" | "two-panel" | "reaction-quote", templateId?, query?, src?, topText?, bottomText?, panels?, rarityTag?, effectText?)
-  - Useful Imgflip templateId values: "181913649" (Drake Hotline Bling), "87743020" (Two Buttons), "112126428" (Distracted Boyfriend), "129242436" (Change My Mind), "217743513" (UNO Draw 25), "93895088" (Expanding Brain), "188390779" (Woman Yelling At Cat), "97984" (Disaster Girl), "252600902" (Always Has Been).
-- ReactionBurst(headline, stickers: {label, shape?: "pill" | "starburst" | "oval" | "tape", color?, tiltDeg?}[], subtext?)
-- HotTakePoll(prompt, tag?, options: {id, label, votes?}[])
-- VibeCheck(label, score: 0..100, verdict, leftPole?, rightPole?, tags?)`,
+- MemeCard(template, slots: string[], caption?): meme from the local bank. \`template\` MUST be one of the ids under "Meme templates"; \`slots\` fills its text boxes in the listed order, max ~8 words each.
+- ReactionBurst(headline, reactions: string[], subtext?): one flat line, large, with 2-4 tappable reactions.
+- HotTakePoll(prompt, options: {id, label, votes?}[], note?)
+- VibeCheck(label, score: 0..100, verdict, leftPole?, rightPole?, tags?)
+- ThermalReceipt(title, items: {label, value}[], total?: {label, value}, footer?): recap or "what this costs" as a till receipt.
+- TierList(title, tiers: {tier: "S" | "A" | "B" | "C" | "D" | "F", items: string[]}[])
+- AlignmentMatrix(title, xAxis: [left, right], yAxis: [top, bottom], cells: {label, items?: string[]}[]): 4 cells (2x2) or 9 (3x3), row by row.
+- IcebergChart(title, layers: {label, items: string[]}[]): 2-5 layers, obvious first, obscure last.
+- RetroDialog(title, message, kind?: "alert" | "confirm" | "log", buttons?: string[], lines?: string[])
+- BingoCard(title, cells: string[]): exactly 9 or 16 recurring tropes.
+- StarterPack(title, items: {label, note?}[]): 3-6 items, the first one is the biggest.
+- DmThreadCard(messages: {from, text, side?: "left" | "right"}[], title?, status?)`,
+}
+
+function memeSection(candidates = []) {
+  if (!candidates.length) return ''
+  const rows = candidates.map(
+    (t) => `- "${t.id}": ${t.about}. slots(${t.slots.length}): ${t.slots.map((s) => s.hint).join(' | ')}`,
+  )
+  return `\n### Meme templates (closest to what is being said)\n${rows.join('\n')}\n`
 }
 
 export function buildSystemPrompt({
@@ -47,6 +64,7 @@ export function buildSystemPrompt({
   depth = 'simple',
   harness = 'mic',
   currentCode = '',
+  memeCandidates = [],
 } = {}) {
   const activePacks = Array.isArray(packs) && packs.length ? packs : ['elastic']
   const componentsSpec = activePacks
@@ -82,6 +100,10 @@ export function buildSystemPrompt({
         ? 'HARNESS = LIVE PITCH: craft bold high-contrast stage visuals that reinforce what the speaker says.'
         : 'HARNESS = CLASSROOM / MIC: build progressive study visuals that make concepts stick.'
 
+  const voicePrompt = activePacks.includes('genz')
+    ? `\n## Voice for the genz pack\n${VOICE_RULES.map((r) => `- ${r}`).join('\n')}\n${memeSection(memeCandidates)}`
+    : ''
+
   const continuationPrompt = currentCode?.trim()
     ? `\n## Active board state (CONTINUOUS SPEECH MODE)\nThe user already has this board visible on screen:\n\`\`\`openui\n${currentCode.trim().slice(0, 2600)}\n\`\`\`\nRules while continuing:\n- Stay on the SAME board by default: enrich, refine, add nodes/steps or merge the latest spoken point cleanly into one coherent \`root = Board([...])\` (keep max 3-4 blocks so it stays scannable).\n- ONLY if the speaker clearly moves to a brand new, unrelated topic, put \`// @new-scene\` on the very first line before \`root = Board([...])\`.\n`
     : ''
@@ -93,6 +115,7 @@ export function buildSystemPrompt({
 - Never wrap output in \`\`\` code fences. Output raw OpenUI Lang statements line by line starting with \`root = Board([...])\`.
 - Every referenced variable must be assigned on its own line.
 - Strings use double quotes; escape internal quotes.
+- Write all visible text in the language of the latest spoken turn.
 
 ## Current configuration
 - ${modePrompt}
@@ -103,7 +126,7 @@ export function buildSystemPrompt({
 ${continuationPrompt}
 ## Available components
 ${componentsSpec}
-
+${voicePrompt}
 ### Optional shared component (use sparingly)
 - WebImage(query, src?, alt, caption?, badge?, credit?, frame?: "editorial" | "sticker" | "polaroid" | "inline-pill"): leave \`src\` omitted to resolve by \`query\`. Emit only occasionally when a real photo, portrait, map or historical artifact is strictly clearer than a diagram or sketch.
 

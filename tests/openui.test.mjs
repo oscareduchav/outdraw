@@ -1,9 +1,16 @@
-import test from 'node:test'
+import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildSystemPrompt } from '../server/promptBuilder.js'
 import { generateFallbackOpenUI } from '../server/fallbackOpenUI.js'
-import { resolveMemeTemplate } from '../server/memes.js'
 import { searchWebImages } from '../server/imageSearch.js'
+import { listTemplates } from '../server/memes.js'
+import { loadPackLibrary, parseProblems } from './helpers/library.mjs'
+
+let lib
+before(async () => {
+  lib = await loadPackLibrary()
+})
+after(() => lib?.close())
 
 test('buildSystemPrompt includes active packs and orthogonal context', () => {
   const prompt = buildSystemPrompt({
@@ -13,6 +20,7 @@ test('buildSystemPrompt includes active packs and orthogonal context', () => {
     cadence: 'low',
     depth: 'technical',
     harness: 'discord',
+    memeCandidates: listTemplates('dev').slice(0, 2),
   })
 
   assert.match(prompt, /### Pack: elastic/)
@@ -21,6 +29,9 @@ test('buildSystemPrompt includes active packs and orthogonal context', () => {
   assert.match(prompt, /MODE = TEACHER/)
   assert.match(prompt, /HARNESS = DISCORD CALL/)
   assert.match(prompt, /WebImage/)
+  assert.match(prompt, /Voice for the genz pack/)
+  assert.match(prompt, /"hamilton-stack"/)
+  assert.doesNotMatch(prompt, /"wanderer-syllabus"/, 'only the shortlisted templates are listed')
 
   const contPrompt = buildSystemPrompt({
     mode: 'visualizer',
@@ -29,38 +40,41 @@ test('buildSystemPrompt includes active packs and orthogonal context', () => {
   })
   assert.match(contPrompt, /CONTINUOUS SPEECH MODE/)
   assert.match(contPrompt, /@new-scene/)
+  assert.doesNotMatch(contPrompt, /Voice for the genz pack/)
 })
 
-test('generateFallbackOpenUI emits Board root across all packs and modes', () => {
-  const combos = [
-    { text: 'Hoy vemos cómo un agente percibe, decide y guarda memoria', mode: 'visualizer', packs: ['elastic'], harness: 'mic' },
-    { text: 'Comparamos 400ms rápido contra 4 segundos grande', mode: 'teacher', packs: ['elastic', 'excali'], harness: 'mic' },
-    { text: 'Nuestro bot de Discord se quedó pillado al desplegar el viernes', mode: 'visualizer', packs: ['genz'], harness: 'discord' },
-    { text: 'Presentamos Outdraw en directo sin slides', mode: 'teacher', packs: ['elastic', 'excali', 'genz'], harness: 'pitch' },
-  ]
+test('the system prompt documents every genz component the library accepts', () => {
+  const names = Object.keys(lib.getBoardLibrary(['genz'], { stub: true }).library.components)
+  const prompt = buildSystemPrompt({ packs: ['genz'] })
+  for (const name of names) assert.match(prompt, new RegExp(`\\b${name}\\(`), `${name} is missing from the prompt`)
+})
 
-  for (const cfg of combos) {
-    const out = generateFallbackOpenUI(cfg)
-    assert.ok(out.startsWith('root = Board(['), `Expected Board root for ${JSON.stringify(cfg.packs)}`)
-    if (cfg.packs.includes('excali')) {
-      assert.match(out, /(SketchDiagram|MermaidSketch|SketchNotes)/)
-    }
-    if (cfg.packs.includes('genz')) {
-      assert.match(out, /(MemeCard|HotTakePoll|VibeCheck|ReactionBurst)/)
-    }
-    if (cfg.mode === 'teacher') {
-      assert.match(out, /Callout\("tip"/)
+test('fallback output parses with the real OpenUI parser across packs, modes and languages', () => {
+  const texts = [
+    'Hoy vemos cómo un agente percibe, decide y guarda memoria',
+    'Comparamos 400ms rápido contra 4 segundos grande',
+    'Nuestro bot de Discord se quedó pillado al desplegar el viernes',
+    'Today we look at how an agent loop calls tools until the task is done',
+    'He said "it works on my machine" again, can you show the typical error?',
+  ]
+  const combos = [['elastic'], ['excali'], ['genz'], ['elastic', 'excali', 'genz']]
+  for (const packs of combos) {
+    const bundle = lib.getBoardLibrary(packs, { stub: true })
+    for (const text of texts) {
+      for (const mode of ['visualizer', 'teacher']) {
+        const code = generateFallbackOpenUI({ text, mode, packs })
+        assert.deepEqual(parseProblems(bundle, code), [], `${packs} / ${mode} / ${text}\n${code}`)
+        if (packs.includes('excali')) assert.match(code, /(SketchDiagram|MermaidSketch|SketchNotes)/)
+        if (mode === 'teacher') assert.match(code, /^tc1 = (Callout\("tip"|RetroDialog\(|SketchNotes\()/m)
+      }
     }
   }
 })
 
-test('resolveMemeTemplate matches Imgflip templates cleanly', async () => {
-  const drake = await resolveMemeTemplate({ templateId: '181913649' })
-  assert.equal(drake.id, '181913649')
-  assert.match(drake.url, /^https:\/\/i\.imgflip\.com\//)
-
-  const byQuery = await resolveMemeTemplate({ query: 'disaster girl' })
-  assert.ok(byQuery.url)
+test('the parser check itself catches broken OpenUI', () => {
+  const bundle = lib.getBoardLibrary(['genz'], { stub: true })
+  const problems = parseProblems(bundle, 'root = Board([a, b])\na = MemeCard("tabby-stare")')
+  assert.ok(problems.some((p) => /slots/.test(p)))
 })
 
 test('searchWebImages returns verified image metadata for real queries', async () => {
