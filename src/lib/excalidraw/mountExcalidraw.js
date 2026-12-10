@@ -163,9 +163,9 @@ export function buildNoteSkeletons(points = []) {
   })
 }
 
-function boardBackground(theme) {
-  return theme === 'dark' ? '#131311' : '#f3f2ee'
-}
+// Transparent so the sketch sits straight on the page. Excalidraw's dark theme inverts the
+// canvas, so a dark background colour here would come out light.
+const BOARD_BACKGROUND = 'transparent'
 
 export async function mountExcalidraw(container, initialOptions) {
   const sdk = await loadSdk()
@@ -222,7 +222,7 @@ export async function mountExcalidraw(container, initialOptions) {
         {
           initialData: {
             elements: initialElements,
-            appState: { viewBackgroundColor: boardBackground(theme) },
+            appState: { viewBackgroundColor: BOARD_BACKGROUND },
             scrollToContent: true,
           },
           theme,
@@ -264,7 +264,7 @@ export async function mountExcalidraw(container, initialOptions) {
     apiRef.updateScene({
       elements,
       appState: {
-        viewBackgroundColor: boardBackground(current.theme),
+        viewBackgroundColor: BOARD_BACKGROUND,
       },
       captureUpdate: sdk.CaptureUpdateAction.NEVER,
     })
