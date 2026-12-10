@@ -1,6 +1,5 @@
+import './env.js'
 import express from 'express'
-import { readFileSync, existsSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { searchWebImages } from './imageSearch.js'
 import { MEME_PACKS, listTemplates, matchMeme, rankMemes } from './memes.js'
@@ -11,24 +10,6 @@ import { getEmbedder, embeddingsEnabled } from './gate/embedder.js'
 import { getSmartTurn, smartTurnEnabled, pcm16ToFloat } from './gate/smartTurn.js'
 import { createVoiceFeed, discordTokenHandler } from './voiceFeed.js'
 import { discordBotConfig, startDiscordBot } from './discordBot.js'
-
-// Load .env cleanly if present without external dotenv dependency
-function loadEnvFile() {
-  const envPath = resolve(process.cwd(), '.env')
-  if (!existsSync(envPath)) return
-  const raw = readFileSync(envPath, 'utf8')
-  for (const line of raw.split(/\r?\n/)) {
-    const trimmed = line.trim()
-    if (!trimmed || trimmed.startsWith('#')) continue
-    const eq = trimmed.indexOf('=')
-    if (eq <= 0) continue
-    const k = trimmed.slice(0, eq).trim()
-    const v = trimmed.slice(eq + 1).trim().replace(/^['"]|['"]$/g, '')
-    if (!(k in process.env)) process.env[k] = v
-  }
-}
-
-loadEnvFile()
 
 const WHISPER_URL = (process.env.WHISPER_URL || 'http://127.0.0.1:8787').replace(/\/+$/, '')
 

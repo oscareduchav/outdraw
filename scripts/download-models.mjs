@@ -6,6 +6,7 @@
  *
  *   npm run models:download
  */
+import '../server/env.js'
 import { mkdirSync, existsSync, writeFileSync, renameSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import {
