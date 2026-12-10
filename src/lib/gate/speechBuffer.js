@@ -45,7 +45,7 @@ export function createSpeechBuffer({
     }
     checking = false
     if (!parts.length) return // reset() ran while we were waiting
-    onDecision(decision)
+    onDecision(decision, { ...context, text, pauseMs, turnProbability })
 
     // More speech arrived while deciding: judge the whole thing again.
     if (dirty || parts.join(' ') !== text) return schedule(0)

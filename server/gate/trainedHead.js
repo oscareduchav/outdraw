@@ -3,7 +3,7 @@
  * ml/train_gate_colab.ipynb. Point OUTDRAW_GATE_MODEL at the unzipped folder
  * (model_int8.onnx, tokenizer files, gate_config.json). Without it the rule policy runs alone.
  *
- * The text and feature encoding here must match ml/gate_data.py.
+ * The text and feature encoding here must match the notebook (tests/notebook.test.mjs).
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve, basename, dirname, join } from 'node:path'

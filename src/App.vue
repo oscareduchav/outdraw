@@ -12,6 +12,7 @@ import { isInsideDiscordActivity } from './lib/harnesses/discordHarness.js'
 import { normalizePackIds } from './lib/harnesses/presets.js'
 import { createSpeechBuffer, requestGate } from './lib/gate/speechBuffer.js'
 import { createCueScheduler } from './lib/gate/teacherCues.js'
+import { createDecisionLog } from './lib/gate/decisionLog.js'
 
 const mode = ref('visualizer')
 const packs = ref(['elastic'])
@@ -35,6 +36,7 @@ const caption = ref('')
 const streaming = ref(false)
 const forceNewScene = ref(false)
 const gateDecision = ref(null)
+const loggedDecisions = ref(0)
 const whisperCue = ref(null)
 
 let micSession = null
@@ -48,6 +50,7 @@ let sceneSpeech = ''
 let sceneOpenedAt = 0
 let boardUpdatedAt = 0
 const cueScheduler = createCueScheduler()
+const decisionLog = createDecisionLog()
 
 /** Voice (mic or Discord) goes through the gate; typed text is an explicit request. */
 const speech = createSpeechBuffer({
@@ -59,7 +62,10 @@ const speech = createSpeechBuffer({
     msSinceUpdate: boardUpdatedAt ? Date.now() - boardUpdatedAt : Infinity,
     msSinceScene: sceneOpenedAt ? Date.now() - sceneOpenedAt : Infinity,
   }),
-  onDecision: (decision) => (gateDecision.value = decision),
+  onDecision: (decision, signals) => {
+    gateDecision.value = decision
+    loggedDecisions.value = decisionLog.add(decision, signals)
+  },
   onAction: (action, text) => processSpokenTurn(text, { newScene: action === 'NEW_SCENE' }),
 })
 
@@ -358,6 +364,8 @@ onBeforeUnmount(() => {
         :mode="mode"
         :cadence="cadence"
         :decision="gateDecision"
+        :logged="loggedDecisions"
+        @export="decisionLog.download()"
         :transcript="transcript"
         :interim="interim"
         @close="marginOpen = false"

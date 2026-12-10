@@ -8,3 +8,5 @@ __pycache__/
 *.pyc
 .DS_Store
 LOCAL.md
+ml/artifacts/
+outdraw_sessions.jsonl

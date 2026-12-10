@@ -1,0 +1,6 @@
+{"scene_text": "", "text": "hoy vemos cómo funciona un agente de inteligencia artificial por dentro.", "pause_ms": 1200, "ms_since_update": null, "has_scene": false, "label": "NEW_SCENE"}
+{"scene_text": "hoy vemos cómo funciona un agente de inteligencia artificial por dentro.", "text": "o sea, em, pues,", "pause_ms": 700, "ms_since_update": 3000, "has_scene": true, "label": "WAIT"}
+{"scene_text": "hoy vemos cómo funciona un agente de inteligencia artificial por dentro.", "text": "si la herramienta falla, lee el error y lo vuelve a intentar.", "pause_ms": 1500, "ms_since_update": 12000, "has_scene": true, "label": "EVOLVE"}
+{"scene_text": "hoy vemos cómo funciona un agente de inteligencia artificial por dentro.", "text": "vale, cambiando de tema, la fotosíntesis ocurre en los cloroplastos.", "pause_ms": 1000, "ms_since_update": 21000, "has_scene": true, "label": "NEW_SCENE"}
+{"scene_text": "our discord bot keeps freezing when three people talk at once", "text": "and then it", "pause_ms": 300, "ms_since_update": 2000, "has_scene": true, "label": "WAIT"}
+{"scene_text": "our discord bot keeps freezing when three people talk at once", "text": "maybe each speaker gets their own audio buffer.", "pause_ms": 900, "ms_since_update": 9000, "has_scene": true, "label": "EVOLVE"}

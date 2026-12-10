@@ -9,11 +9,12 @@ const props = defineProps({
   mode: { type: String, default: 'visualizer' },
   cadence: { type: String, default: 'medium' },
   decision: { type: Object, default: null },
+  logged: { type: Number, default: 0 },
   transcript: { type: Array, default: () => [] },
   interim: { type: String, default: '' },
 })
 
-defineEmits(['close'])
+defineEmits(['close', 'export'])
 
 const REASONS = {
   filler: 'solo muletillas',
@@ -62,6 +63,9 @@ const seconds = (ms) => (ms / 1000).toLocaleString('es-ES')
       <p v-if="decision" class="mt-1 text-fg-muted" data-gate>
         {{ ACTIONS[decision.action] }} · {{ REASONS[decision.reason] || decision.reason }}
       </p>
+      <button v-if="logged" type="button" class="od-tool mt-2" @click="$emit('export')">
+        Exportar decisiones ({{ logged }})
+      </button>
     </section>
 
     <section v-if="mode === 'teacher'">
