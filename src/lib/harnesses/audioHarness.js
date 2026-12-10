@@ -57,6 +57,7 @@ export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onSpe
   let transcribing = 0
   // Transcriptions are delivered in the order they were spoken.
   let delivery = Promise.resolve()
+  let finishSegment = () => Promise.resolve()
 
   function cleanup() {
     stopped = true
@@ -80,7 +81,7 @@ export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onSpe
   }
 
   async function transcribeBlob(blob, pauseMs) {
-    if (!blob || blob.size < 1800 || stopped) return
+    if (!blob || blob.size < 1800) return
     transcribing++
     onInterim?.('Transcribiendo...')
     const turn = turnProbabilityFromBlob(blob, audioCtx)
@@ -92,6 +93,7 @@ export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onSpe
         method: 'POST',
         headers: { 'Content-Type': blob.type || 'audio/webm' },
         body: blob,
+        signal: AbortSignal.timeout(25000),
       })
       if (!res.ok) {
         const err = await res.json().catch(() => ({}))
@@ -101,13 +103,14 @@ export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onSpe
       const text = String(data?.text || '').trim()
       const turnProbability = await turn
       await previous
-      if (text && !stopped) onFinal?.(text, { turnProbability, pauseMs })
+      if (text) onFinal?.(text, { turnProbability, pauseMs })
     } catch (err) {
-      onError?.(`Whisper: ${err?.message || 'error'}`)
+      onError?.(`Whisper: ${err?.message || 'error'}`, { fatal: false })
     } finally {
       transcribing = Math.max(0, transcribing - 1)
       if (transcribing === 0) onInterim?.('')
-      done()
+      // A segment that failed must not let later ones overtake those still in flight.
+      previous.then(done)
     }
   }
 
@@ -130,6 +133,19 @@ export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onSpe
     }
 
     rec.start(250)
+    // Closing the mic mid-sentence still transcribes what was said.
+    finishSegment = () => {
+      if (rec.state !== 'recording' || !stateRef.spokeInSegment) return Promise.resolve()
+      rec.__hadSpeech = true
+      const transcribe = rec.onstop
+      return new Promise((resolve) => {
+        rec.onstop = () => {
+          transcribe()
+          resolve()
+        }
+        rec.stop()
+      })
+    }
   }
 
   return {
@@ -202,8 +218,13 @@ export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onSpe
         }
       }, 80)
     },
-    stop() {
+    /** Resolves once everything said before closing has been delivered to `onFinal`. */
+    async stop() {
+      const lastSegment = finishSegment()
+      finishSegment = () => Promise.resolve()
       cleanup()
+      await lastSegment
+      await delivery
     },
     isActive: () => active,
   }
@@ -223,6 +244,7 @@ export function createBrowserSpeechSession({ lang = 'es-ES', onInterim, onFinal,
 
   let active = false
   let wantActive = false
+  let ended = null
 
   rec.onstart = () => {
     active = true
@@ -266,6 +288,7 @@ export function createBrowserSpeechSession({ lang = 'es-ES', onInterim, onFinal,
       }, 150)
       return
     }
+    ended?.()
     onStateChange?.(false)
   }
 
@@ -274,10 +297,16 @@ export function createBrowserSpeechSession({ lang = 'es-ES', onInterim, onFinal,
       wantActive = true
       if (!active) rec.start()
     },
+    /** Resolves after the recogniser has handed over its last result. */
     stop() {
       wantActive = false
-      if (active) rec.stop()
       onStateChange?.(false)
+      if (!active) return Promise.resolve()
+      return new Promise((resolve) => {
+        ended = resolve
+        setTimeout(resolve, 1500)
+        rec.stop()
+      })
     },
     isActive: () => active,
   }

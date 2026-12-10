@@ -56,6 +56,9 @@ export function createVoiceBridge({ transcribe, scoreTurn = async () => null, pu
         transcribe(wavFromPcm16(mono)),
         scoreTurn(mono).catch(() => null),
       ])
+      // It is only awaited once earlier utterances are out; until then a rejection must not
+      // count as unhandled, which would take the server down.
+      work.catch(() => {})
       const sent = outbox.then(async () => {
         const [text, turnProbability] = await work
         if (!text?.trim()) return null

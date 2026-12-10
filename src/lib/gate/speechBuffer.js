@@ -65,13 +65,25 @@ export function createSpeechBuffer({
       if (next) schedule(next - pauseMs)
       return
     }
-    const who = attributed()
-    parts = []
-    turnProbability = null
+    const { attributed: who } = take()
     onAction(decision.action, text, { attributed: who })
   }
 
+  function take() {
+    const text = joined()
+    const who = attributed()
+    parts = []
+    turnProbability = null
+    return { text, attributed: who }
+  }
+
   return {
+    /** The voice input closed: send what is waiting without asking the gate. Stray words are dropped. */
+    flush() {
+      clearTimer(timer)
+      const { text, attributed: who } = take()
+      if (text.split(/\s+/).length >= 3) onAction('EVOLVE', text, { attributed: who })
+    },
     /** A finished transcription segment. `pauseMs` is the silence already heard after it. */
     push(text, meta = {}) {
       const clean = String(text || '').trim()
