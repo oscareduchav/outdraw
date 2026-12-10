@@ -15,6 +15,10 @@ export function createSpeechBuffer({
 }) {
   let parts = []
   let turnProbability = null
+  const joined = () => parts.map((p) => p.text).join(' ')
+  // In a call it matters who said what; the gate only needs the words.
+  const attributed = () =>
+    parts.some((p) => p.speaker) ? parts.map((p) => (p.speaker ? `${p.speaker}: ${p.text}` : p.text)).join('\n') : ''
   let lastSpeechAt = 0
   let timer = null
   let checking = false
@@ -33,7 +37,7 @@ export function createSpeechBuffer({
     if (!parts.length) return
     checking = true
     dirty = false
-    const text = parts.join(' ')
+    const text = joined()
     const pauseMs = Math.max(0, now() - lastSpeechAt)
     const context = getContext()
     let decision
@@ -48,7 +52,7 @@ export function createSpeechBuffer({
     onDecision(decision, { ...context, text, pauseMs, turnProbability })
 
     // More speech arrived while deciding: judge the whole thing again.
-    if (dirty || parts.join(' ') !== text) return schedule(0)
+    if (dirty || joined() !== text) return schedule(0)
 
     if (decision.action === 'WAIT') {
       const { minPauseMs, maxWaitMs, minIntervalMs } = cadenceProfile(context.cadence)
@@ -57,9 +61,10 @@ export function createSpeechBuffer({
       if (next) schedule(next - pauseMs)
       return
     }
+    const who = attributed()
     parts = []
     turnProbability = null
-    onAction(decision.action, text)
+    onAction(decision.action, text, { attributed: who })
   }
 
   return {
@@ -67,7 +72,7 @@ export function createSpeechBuffer({
     push(text, meta = {}) {
       const clean = String(text || '').trim()
       if (!clean) return
-      parts.push(clean)
+      parts.push({ text: clean, speaker: meta.speaker || '' })
       turnProbability = meta.turnProbability ?? null
       lastSpeechAt = now() - (meta.pauseMs || 0)
       schedule(0)
@@ -79,7 +84,7 @@ export function createSpeechBuffer({
       turnProbability = null
       schedule(cadenceProfile(getContext().cadence).minPauseMs)
     },
-    pending: () => parts.join(' '),
+    pending: joined,
     reset() {
       parts = []
       turnProbability = null

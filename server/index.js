@@ -9,6 +9,8 @@ import { generateFallbackOpenUI } from './fallbackOpenUI.js'
 import { createGate } from './gate/index.js'
 import { getEmbedder, embeddingsEnabled } from './gate/embedder.js'
 import { getSmartTurn, smartTurnEnabled, pcm16ToFloat } from './gate/smartTurn.js'
+import { createVoiceFeed, discordTokenHandler } from './voiceFeed.js'
+import { discordBotConfig, startDiscordBot } from './discordBot.js'
 
 // Load .env cleanly if present without external dotenv dependency
 function loadEnvFile() {
@@ -43,9 +45,21 @@ function sendSse(res, event, payload) {
   res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`)
 }
 
-export function createApp({ gate = createGate() } = {}) {
+export function createApp({ gate = createGate(), voiceFeed = createVoiceFeed(), isInCall = () => false } = {}) {
   const app = express()
   app.use(express.json({ limit: '1mb' }))
+
+  // Live transcripts from the Discord bot, and the Activity sign-in that unlocks them remotely.
+  app.get('/api/voice/feed', (req, res) => voiceFeed.handler(req, res))
+  app.post(
+    '/api/discord/token',
+    discordTokenHandler({
+      feed: voiceFeed,
+      isInCall,
+      clientId: process.env.VITE_DISCORD_CLIENT_ID,
+      clientSecret: process.env.DISCORD_CLIENT_SECRET,
+    }),
+  )
 
   app.get('/api/health', async (_req, res) => {
     res.json({
@@ -58,6 +72,7 @@ export function createApp({ gate = createGate() } = {}) {
         smartTurn: smartTurnEnabled(),
         trainedGate: Boolean(process.env.OUTDRAW_GATE_MODEL),
       },
+      discordBot: Boolean(discordBotConfig()),
     })
   })
 
@@ -254,8 +269,16 @@ export function createApp({ gate = createGate() } = {}) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const PORT = Number(process.env.PORT) || 3001
-  createApp().listen(PORT, '127.0.0.1', () => {
+  const voiceFeed = createVoiceFeed()
+  let bot = null
+  createApp({ voiceFeed, isInCall: (userId) => bot?.isInCall(userId) ?? false }).listen(PORT, '127.0.0.1', () => {
     console.log(`outdraw server listening on http://127.0.0.1:${PORT}`)
+    const config = discordBotConfig()
+    if (config) {
+      startDiscordBot(config, { feed: voiceFeed, whisperUrl: WHISPER_URL })
+        .then((started) => (bot = started))
+        .catch((err) => console.warn(`[discord] bot did not start: ${err?.message || err}`))
+    }
     // Load the local models and embed the meme bank now, not on the first spoken sentence.
     getSmartTurn()
     getEmbedder()

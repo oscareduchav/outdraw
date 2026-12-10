@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { PanelRight, Plus, Send, Trash2 } from '@lucide/vue'
 import BoardToolbar from './components/BoardToolbar.vue'
 import RevealDock from './components/RevealDock.vue'
@@ -8,7 +8,7 @@ import SceneCanvas from './components/SceneCanvas.vue'
 import SceneRenderer from './components/SceneRenderer.vue'
 import TeacherMargin from './components/TeacherMargin.vue'
 import { DEMO_STREAMS, createMicSession } from './lib/harnesses/audioHarness.js'
-import { isInsideDiscordActivity } from './lib/harnesses/discordHarness.js'
+import { connectDiscordActivity, isInsideDiscordActivity, subscribeVoiceFeed } from './lib/harnesses/discordHarness.js'
 import { normalizePackIds } from './lib/harnesses/presets.js'
 import { createSpeechBuffer, requestGate } from './lib/gate/speechBuffer.js'
 import { createCueScheduler } from './lib/gate/teacherCues.js'
@@ -66,8 +66,31 @@ const speech = createSpeechBuffer({
     gateDecision.value = decision
     loggedDecisions.value = decisionLog.add(decision, signals)
   },
-  onAction: (action, text) => processSpokenTurn(text, { newScene: action === 'NEW_SCENE' }),
+  onAction: (action, text, { attributed }) => processSpokenTurn(text, { newScene: action === 'NEW_SCENE', attributed }),
 })
+
+let activity = null
+let closeVoiceFeed = null
+
+/** With the Discord harness the voice comes from the call bot instead of this mic. */
+async function syncVoiceFeed() {
+  closeVoiceFeed?.()
+  closeVoiceFeed = null
+  if (harness.value !== 'discord') return
+  activity ??= connectDiscordActivity()
+  const { ticket } = await activity
+  if (harness.value !== 'discord' || closeVoiceFeed) return
+  closeVoiceFeed = subscribeVoiceFeed({
+    ticket,
+    onSpeaking: () => speech.speaking(),
+    onTranscript: ({ text, speaker, turnProbability, pauseMs }) => {
+      showCaption(`${speaker}: ${text}`)
+      speech.push(text, { speaker, turnProbability, pauseMs })
+    },
+  })
+}
+
+watch(harness, syncVoiceFeed)
 
 function trackScene(text, opened) {
   sceneSpeech = opened ? text : `${sceneSpeech} ${text}`.slice(-1200)
@@ -106,11 +129,11 @@ function showError(text) {
   errorTimer = setTimeout(() => (micError.value = ''), 8000)
 }
 
-async function processSpokenTurn(text, { newScene = false } = {}) {
+async function processSpokenTurn(text, { newScene = false, attributed = '' } = {}) {
   const clean = String(text || '').trim()
   if (!clean) return
 
-  transcript.value = [...transcript.value, clean]
+  transcript.value = [...transcript.value, attributed || clean]
   const currentPacks = [...packs.value]
   const currentMode = mode.value
   const activeScene = scenes.value[scenes.value.length - 1] || null
@@ -312,7 +335,10 @@ function onKeydown(event) {
   action()
 }
 
-onMounted(() => window.addEventListener('keydown', onKeydown))
+onMounted(() => {
+  window.addEventListener('keydown', onKeydown)
+  syncVoiceFeed()
+})
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
@@ -320,6 +346,7 @@ onBeforeUnmount(() => {
   clearTimeout(errorTimer)
   clearTimeout(whisperTimer)
   speech.reset()
+  closeVoiceFeed?.()
   micSession?.stop()
 })
 </script>
@@ -391,9 +418,9 @@ onBeforeUnmount(() => {
       aria-label="Generando"
     />
 
-    <!-- Live captions: only while the mic is open (or to say why it is not). -->
+    <!-- Live captions: only while voice is coming in (or to say why it is not). -->
     <div
-      v-if="micActive || micError"
+      v-if="micActive || micError || (harness === 'discord' && caption)"
       class="pointer-events-none fixed inset-x-0 bottom-4 z-20 flex justify-center px-6"
       data-captions
     >
