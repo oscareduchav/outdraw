@@ -47,7 +47,8 @@ const colorSchema = z
   .enum(COLORS)
   .optional()
   .describe('One semantic colour per concept; green/amber/red only for yes/caution/no')
-const iconSchema = z.enum(ICON_NAMES).optional().describe('Icon name from the fixed palette')
+// Any string parses: models invent names, and an unknown icon should cost the icon, not the block.
+const iconSchema = z.string().optional().describe(`Icon name, one of: ${ICON_NAMES.join(', ')}`)
 const layoutSchema = z.enum(['row', 'column', 'grid']).optional()
 
 const markdown = (source) => h(Markdown, { source: source ?? '', class: 'contents' })

@@ -143,4 +143,4 @@ const ICONS = {
 
 for (const name in ICONS) ICONS[name] = markRaw(ICONS[name])
 
-export const iconFor = (name) => (name ? ICONS[name] : undefined)
+export const iconFor = (name) => (Object.hasOwn(ICONS, name ?? '') ? ICONS[name] : undefined)

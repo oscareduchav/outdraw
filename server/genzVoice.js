@@ -7,7 +7,7 @@
 export const BANNED_PHRASES = [
   'no cap', 'fr fr', 'on god', 'bussin', 'yeet', 'sksk', 'yas', 'slay', 'on fleek', 'swag', 'yolo', 'epic fail',
   'periodt', 'lit af', 'dank', 'i can\'t even', 'hot take', 'trap card', 'vibe check', 'fellow kids',
-  'pilas puestas', 'de locos', 'tope guay', 'molón', 'mola mazo', 'qué fuerte', 'en directo', 'no chat',
+  'pilas puestas', 'de locos', 'tope guay', 'molón', 'mola mazo', 'qué fuerte', 'no chat',
 ]
 
 export const VOICE_RULES = [
@@ -15,7 +15,8 @@ export const VOICE_RULES = [
   'lowercase, including the first letter. Keep capitals only for names and acronyms (API, ADN, ENIAC).',
   'deadpan: state the absurd thing flatly. no exclamation marks, no hype, no emoji strings.',
   'dry contrast beats punchlines: what was promised vs what happened, the claim vs the evidence.',
-  'concrete beats generic: quote the speaker\'s own words back at them in quotation marks.',
+  'concrete beats generic: quote the speaker\'s own words back at them in \'single quotes\'.',
+  'one block is usually the whole joke. add a second only if it says something new, never a third. this overrides any other block count.',
   'at most one slang word per board, only if the speaker already talks like that. when in doubt, plain words.',
   `never write: ${BANNED_PHRASES.join(', ')}.`,
   'never explain the joke or add a caption that repeats it.',

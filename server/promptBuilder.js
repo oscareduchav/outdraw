@@ -1,4 +1,5 @@
 import { VOICE_RULES } from './genzVoice.js'
+import { ICON_NAMES } from '../src/lib/openui/icon-names.js'
 
 /**
  * Builds the OpenUI Lang system prompt cleanly in plain Node from active Outdraw axes
@@ -24,7 +25,9 @@ const PACK_SPECS = {
   - Arrow(label?, both?)
 - Chart(label, series: ChartSeries[], variant?: "line" | "bars" | "points", x?: {title, unit}, y?: {title, unit}, caption?)
   - ChartSeries(name, points: {x, y, label?}[], color?)
-- Diagram(label, svg, caption?)`,
+- Diagram(label, svg, caption?)
+- Whenever the speaker gives numbers to compare, use Chart, not Figure.
+- Every \`icon\` must be one of these names, or be omitted: ${ICON_NAMES.join(', ')}.`,
 
   excali: `
 - SketchDiagram(title, nodes: SketchNode[], edges?: SketchEdge[], direction?: "LR" | "TB", caption?, height?)
@@ -114,8 +117,9 @@ export function buildSystemPrompt({
 - Statements assign variables: \`root = Board([b1, b2])\`
 - Never wrap output in \`\`\` code fences. Output raw OpenUI Lang statements line by line starting with \`root = Board([...])\`.
 - Every referenced variable must be assigned on its own line.
-- Strings use double quotes; escape internal quotes.
-- Write all visible text in the language of the latest spoken turn.
+- Strings use double quotes. Never put a double quote inside a string, not even escaped: quote words with 'single quotes' (also in code snippets such as print('here')).
+- A shape written as {label, value} in the component list is a plain object, written like [{label: "a", value: "b"}]. It is not a component: only call components listed by name below. There is no Cell, Item, Message, Option, Tier or Layer component.
+- Write all visible text in the language of the latest spoken turn, correctly spelled. Spanish keeps every accent, ñ and opening ¿ ¡ (día, mañana, reunión, código, tú), also in lowercase and inside diagrams.
 
 ## Current configuration
 - ${modePrompt}

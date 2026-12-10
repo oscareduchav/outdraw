@@ -71,6 +71,37 @@ test('fallback output parses with the real OpenUI parser across packs, modes and
   }
 })
 
+test('an icon the model made up costs the icon, not the block', () => {
+  const bundle = lib.getBoardLibrary(['elastic'], { stub: true })
+  const code = 'root = Board([f])\nf = Figure("x", [a])\na = Area("a", [l], "blue", "alert-circle")\nl = Label("hi", "sliders")'
+  assert.deepEqual(parseProblems(bundle, code), [])
+})
+
+// Each rule answers a failure seen with a real model: nested quotes broke a TierList, it
+// invented a Cell() component and icon names, and it dropped Spanish accents.
+test('the system prompt guards against the mistakes a real model made', () => {
+  const prompt = buildSystemPrompt({ packs: ['elastic', 'genz'] })
+  assert.match(prompt, /Never put a double quote inside a string/)
+  assert.match(prompt, /There is no Cell, Item/)
+  assert.match(prompt, /Every `icon` must be one of these names.*\bbrain\b/)
+  assert.match(prompt, /Spanish keeps every accent/)
+  assert.match(prompt, /one block is usually the whole joke/)
+})
+
+test('the test run never loads the developer .env', async () => {
+  await import('../server/env.js')
+  assert.ok(process.env.NODE_TEST_CONTEXT, 'node --test sets this')
+  const { createApp } = await import('../server/index.js')
+  const server = createApp().listen(0, '127.0.0.1')
+  await new Promise((r) => server.once('listening', r))
+  try {
+    const health = await (await fetch(`http://127.0.0.1:${server.address().port}/api/health`)).json()
+    assert.equal(health.llmConfigured, Boolean(process.env.LLM_API_KEY))
+  } finally {
+    server.close()
+  }
+})
+
 test('the parser check itself catches broken OpenUI', () => {
   const bundle = lib.getBoardLibrary(['genz'], { stub: true })
   const problems = parseProblems(bundle, 'root = Board([a, b])\na = MemeCard("tabby-stare")')
