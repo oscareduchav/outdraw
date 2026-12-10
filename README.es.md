@@ -9,55 +9,79 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <a href="docs/packs.md">Packs UI</a> · <a href="ROADMAP.md">Roadmap</a>
+  <a href="#arrancar-en-local">Arrancar en local</a> · <a href="README.md">English</a> · <a href="docs/packs.md">Packs UI</a> · <a href="ROADMAP.md">Roadmap</a>
 </p>
 
-> **Estado: aplicación base funcional.** Hoy `outdraw` corre como una app Vue 3 + OpenUI Lang (`@openuidev/vue-lang`) + Express con tres packs UI combinables (`elastic`, `excali`, `genz`), resolución de imágenes reales de internet (`WebImage`), vistas `Centrado` y `Canvas`, captura de micrófono en navegador y streaming SSE con respaldo local sin configuración.
+> **Estado: prototipo funcional.** La web, los modelos ONNX locales y el micro del navegador funcionan hoy. El bot de Discord solo se ha probado contra una conexión de voz simulada, no se ha llamado a ningún LLM real con el prompt actual y el notebook de entrenamiento del gate solo se ha ejecutado en su modo de prueba reducido.
 
 ## Qué es outdraw
 
-La mayoría de interfaces generativas viven dentro de un hilo de mensajes lineal. Cuando alguien explica un tema en clase o un grupo habla en una llamada, el chat esconde la estructura compartida. **outdraw** convierte esa superficie en un lienzo visual en vivo con OpenUI y dibujo, separando el **tablero** del **harness** que lo alimenta (micro del navegador, Discord Activity prevista + bot de voz o guion de presentación) y cinco ejes independientes.
+Casi toda la interfaz generativa vive en un hilo de mensajes. Cuando alguien explica algo en clase, o un grupo lo discute en una llamada, el hilo entierra la estructura de lo que se está diciendo. outdraw cambia el hilo por una sola pizarra que dibuja lo que dices mientras lo dices.
+
+En reposo la pantalla enseña la explicación y nada más. Los controles aparecen cuando te acercas a un borde.
 
 ## Cómo funciona
 
-| Capa | Papel | Estado actual |
+| Paso | Qué ocurre | Código |
 |---|---|---|
-| **Pizarra visual** | Estética neutra monocroma con vista **Centrado** (escenas scroll-snap a pantalla completa) y **Canvas** (muro espacial con zoom) | Implementado en [src/App.vue](src/App.vue), [SceneCentered.vue](src/components/SceneCentered.vue), [SceneCanvas.vue](src/components/SceneCanvas.vue) |
-| **Packs UI** | Catálogos OpenUI Lang combinables: **Elastic** (`elastic-ui` + Rough.js `ink`), **Excalidraw** (`@excalidraw/excalidraw` + Mermaid), **Gen-Z / Memes** (plantillas Imgflip, pegatinas, votaciones, termómetro) y `WebImage` | Implementado en [src/lib/openui/packs/](src/lib/openui/packs/index.js) ([docs/packs.md](docs/packs.md)) |
-| **Imágenes web en vivo** | `WebImage` puntual (cuando el tema pide foto real): OpenUI Gateway -> Wikipedia -> Openverse -> Wikimedia Commons | Implementado en [server/imageSearch.js](server/imageSearch.js) y [server/memes.js](server/memes.js) |
-| **Streaming LLM / SSE** | Emite OpenUI Lang en `/api/board/stream` (`LLM_API_KEY` o respaldo local) evolucionando la escena actual salvo cambio claro de tema | Implementado en [server/index.js](server/index.js), [promptBuilder.js](server/promptBuilder.js), [fallbackOpenUI.js](server/fallbackOpenUI.js) |
-| **Harnesses de entrada** | Micro continuo vía Whisper local (`/api/transcribe` con VAD) + subtítulos en vivo + `SpeechRecognition` + presets + stub de Discord | Conectado en [src/lib/harnesses/](src/lib/harnesses/audioHarness.js); gate ML de disparo planificado en [docs/ml-architecture.md](docs/ml-architecture.md) |
+| **Escuchar** | El micro del navegador (troceado y enviado a un Whisper local) o un bot de Discord que oye a cada persona por separado | [audioHarness.js](src/lib/harnesses/audioHarness.js), [discordVoice.js](server/discordVoice.js) |
+| **Decidir** | Un gate local contesta `WAIT`, `EVOLVE` o `NEW_SCENE`, para que una pausa para respirar no se convierta en una diapositiva nueva | [server/gate/](server/gate/policy.js), [docs/ml-architecture.md](docs/ml-architecture.md) |
+| **Dibujar** | Un LLM compatible con OpenAI emite OpenUI Lang. Sin clave de API, un generador local produce pizarras reales | [promptBuilder.js](server/promptBuilder.js), [fallbackOpenUI.js](server/fallbackOpenUI.js) |
+| **Enseñar** | Una pizarra legible desde el fondo del aula, con una escena centrada cada vez o como muro espacial | [App.vue](src/App.vue) |
 
-## Ejes configurables
+## Qué puedes hacer hoy
 
-1. **Modo:** `Visualizador` (acompañamiento visual silencioso) o `Profe` (notas de guía y comprobación en vivo).
-2. **Packs UI (combinables):** `Elastic`, `Excalidraw`, `Gen-Z / Memes`.
-3. **Disposición:** `Centrado` (una escena por pantalla) o `Canvas` (columnas espaciales con paneo y zoom).
-4. **Asiduidad y nivel:** frecuencia (`Baja`, `Media`, `Continua`) y profundidad (`Simple`, `Técnico`) pasadas al prompt y al generador.
-5. **Harness:** `Micro / Clase`, `Discord` o `Presentación`.
+- **Hablar y ver cómo se construye la pizarra.** El gate une frases a medias, ignora las muletillas en español e inglés y abre una escena nueva cuando cambias de tema.
+- **Elegir cómo dibuja.** Combina **Elastic** (diagramas, gráficas, pasos), **Excalidraw** (bocetos editables) y **Gen-Z** (memes, tickets, tier lists, icebergs, bingo, chats y más).
+- **Soltar un meme que encaje.** 19 plantillas locales de arte en dominio público, fotos CC0 y dibujos propios, con cajas de texto ancladas y votos a favor, meh y en contra.
+- **Dar clase con un susurro al oído.** En modo `Profe`, avisos privados y cortos proponen una pregunta de control o una pausa, espaciados según la `Asiduidad`.
+- **Usarlo en Discord.** La misma web funciona como Activity, alimentada por un bot de voz acompañante ([configuración](docs/discord.md)).
+- **Entrenar tu propio gate.** Exporta las decisiones de la app, corrígelas y ajusta un modelo con el [notebook de Colab](ml/train_gate_colab.ipynb).
 
 ## Arrancar en local
 
+Necesita Node 22.12 o posterior.
+
 ```bash
 npm install
-cp .env.example .env   # opcional: deja LLM_API_KEY vacío para usar el modo SSE local sin API
+npm run models:download   # opcional, unos 220 MB: cambio de tema, memes y fin de turno
+cp .env.example .env      # opcional: sin LLM_API_KEY se usa el generador local
 npm run dev
 ```
 
-Arranca el servidor Express en `http://127.0.0.1:3001` y la web de Vite en `http://localhost:5173`.
+Abre `http://localhost:5173`. La API escucha en `127.0.0.1:3001`.
+
+Para la voz, outdraw usa un servidor Whisper en `WHISPER_URL` (no incluido en este repo) que responde a `GET /health` y a `POST /transcribe?lang=es` con `{"text": "..."}`. Si no lo hay, el micro usa el `SpeechRecognition` del navegador.
+
+Sin los modelos descargados todo sigue funcionando: el gate usa sus reglas de texto y los memes se eligen por palabras clave.
+
+## Controles
+
+| Haz esto | Para |
+|---|---|
+| Llevar el ratón al borde superior | Cambiar modo, packs, vista, asiduidad, nivel, harness, micro y tema |
+| Llevar el ratón al borde inferior | Escribir una frase, forzar escena nueva, abrir notas, limpiar |
+| `H` | Fijar u ocultar los controles |
+| `/` | Escribir |
+| `M` / `N` / `T` / `D` | Micro / escena nueva / notas y transcripción / frase de ejemplo |
+| `↑` `↓` | Escena anterior o siguiente |
+
+En pantallas táctiles, toca un borde.
 
 ## Verificar
 
 ```bash
-npm test
+npm test             # tests unitarios y de integración; los de modelos se saltan si no están descargados
 npm run build
+npm run gate:eval    # cada decisión del gate sobre las transcripciones de prueba, reglas contra modelos
 ```
 
 ## Documentación
 
-- [docs/packs.md](docs/packs.md): catálogo detallado de `elastic`, `excali`, `genz` y `WebImage`.
-- [docs/ml-architecture.md](docs/ml-architecture.md): arquitectura ML en 3 capas (`Whisper` -> `Gate de turno y tema` -> `OpenUI LLM`), SOTA 2025–2026, RAG de memes y reparto local/Colab.
-- [docs/DECISIONS.md](docs/DECISIONS.md): decisiones tomadas y preguntas abiertas.
-- [docs/prior-art.md](docs/prior-art.md): prototipos existentes, repositorios reutilizables y evaluación OSS (`Excalidraw`, `tldraw`, Discord Activities).
-- [docs/research.md](docs/research.md): investigación previa sobre UI bocetada, legibilidad y lienzos compartidos tipo Blackboard.
-- [ROADMAP.md](ROADMAP.md): hitos completados de la base y siguientes fases de audio en tiempo real y Discord.
+- [docs/packs.md](docs/packs.md): todos los componentes de los tres packs, el banco de memes y las imágenes web.
+- [docs/genz-voice.md](docs/genz-voice.md): cómo escribe el pack Gen-Z en español e inglés, con fuentes.
+- [docs/ml-architecture.md](docs/ml-architecture.md): el gate, sus modelos, el comportamiento medido y el entrenamiento.
+- [docs/discord.md](docs/discord.md): configuración de la Activity y del bot de voz.
+- [docs/DECISIONS.md](docs/DECISIONS.md): decisiones y preguntas abiertas.
+- [docs/prior-art.md](docs/prior-art.md) y [docs/research.md](docs/research.md): investigación previa.
+- [ROADMAP.md](ROADMAP.md): lo hecho y lo siguiente.

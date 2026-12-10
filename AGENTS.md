@@ -15,5 +15,15 @@
 ## Architecture & Commands
 
 - Frontend: Vite + Vue 3 + `@openuidev/vue-lang` + `elastic-ui` (vendored in `vendor/`) + `@excalidraw/excalidraw` (lazy React bridge in [src/lib/excalidraw/mountExcalidraw.js](src/lib/excalidraw/mountExcalidraw.js)).
-- Backend: Express server in [server/index.js](server/index.js) serving `/api/board/stream`, `/api/image-search`, `/api/memes/match`, and `/api/memes/templates`.
+- Backend: Express server in [server/index.js](server/index.js) serving `/api/board/stream`, `/api/gate`, `/api/turn`, `/api/transcribe`, `/api/image-search`, `/api/memes/*`, `/api/voice/feed` and `/api/discord/token`.
+- Gate: [server/gate/](server/gate/policy.js) (rules + optional local ONNX models, `npm run models:download`); training in `ml/`.
+- Discord: bridge in [server/discordVoice.js](server/discordVoice.js), bot in [server/discordBot.js](server/discordBot.js), setup in [docs/discord.md](docs/discord.md).
 - Check changes after edits with `npm test` and `npm run build`. Keep [ROADMAP.md](ROADMAP.md) aligned with implemented behavior.
+
+## Rules that are easy to break
+
+- Everything the board shows at rest is the explanation. New controls go in a reveal dock or `.od-reveal`, never as permanent chrome.
+- `genz` copy is lowercase and deadpan in the speaker's language; [server/genzVoice.js](server/genzVoice.js) lists what not to write and the tests enforce it.
+- Meme images must be public domain, CC0 or original, with the source recorded in `server/memeBank.json`.
+- Humnet content is cited only: its terms forbid using it to train models.
+- The input encoding in `server/gate/trainedHead.js` and the notebook must stay identical (`tests/notebook.test.mjs`).

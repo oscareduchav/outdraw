@@ -1,0 +1,73 @@
+# Discord: Activity and Voice Bot
+
+outdraw is the same web app in a browser tab and inside a Discord Activity. Discord blocks microphone access inside Activities, so call audio comes from a companion bot that sits in the voice channel.
+
+```
+voice channel ──Opus per speaker──▶ bot (server/discordVoice.js)
+                                     │ decode → 16 kHz → Whisper + Smart Turn
+                                     ▼
+                          GET /api/voice/feed (SSE, one way)
+                                     ▼
+                  board: speech buffer → /api/gate → /api/board/stream
+```
+
+Each open board reads the feed and builds its own scenes. There is no shared room state.
+
+> **Verified so far:** the whole path with a fake voice connection carrying real Opus-encoded speech from two simultaneous speakers, plus the Activity handshake with a mocked SDK (`tests/discord.test.mjs`). It has **not** been connected to Discord yet.
+
+## 1. Create the application
+
+In the [Discord Developer Portal](https://discord.com/developers/applications):
+
+1. **New Application.** Copy the *Application ID* and, under **OAuth2**, the *Client Secret*.
+2. Under **Bot**, reset and copy the token. No privileged intents are needed.
+3. Invite the bot: **OAuth2 → URL Generator**, scope `bot`, permissions *View Channel* and *Connect*.
+4. In Discord, enable Developer Mode and copy the server ID and the voice channel ID.
+
+## 2. Configure
+
+In `.env`:
+
+```bash
+VITE_DISCORD_CLIENT_ID=      # Application ID
+DISCORD_CLIENT_SECRET=
+DISCORD_BOT_TOKEN=
+DISCORD_GUILD_ID=
+DISCORD_VOICE_CHANNEL_ID=
+DISCORD_STT_LANG=es          # language Whisper should expect
+```
+
+The bot needs the Whisper server (`WHISPER_URL`) running. Run `npm run models:download` once for end-of-turn detection.
+
+## 3. Voice bot with a normal browser
+
+```bash
+npm run dev
+```
+
+The server logs `[discord] listening in channel …`. Open the web app, set the harness to **Discord**, and talk in the channel. This is the fastest way to test.
+
+**Tell the people in the call that it is being transcribed.**
+
+## 4. Inside Discord as an Activity
+
+1. Expose the dev server over HTTPS, for example `cloudflared tunnel --url http://localhost:5173`.
+2. In the portal: **Activities → Settings**, enable Activities. Under **URL Mappings** map `/` to the tunnel host.
+3. Under **OAuth2 → Redirects**, add a placeholder such as `https://127.0.0.1`.
+4. Join a voice channel and start the Activity from the Activities button.
+
+Without `VITE_DISCORD_CLIENT_ID`, or outside Discord, the app behaves as a normal web page.
+
+## Who can read the call feed
+
+| Request comes from | Access |
+|---|---|
+| This machine (localhost) | Allowed |
+| A tunnel or any other host | Only with a ticket. The Activity gets one after Discord confirms the user **and** the bot sees that user in its voice channel. Tickets expire after 6 hours. |
+
+The other API routes have no authentication. While a tunnel is open, anyone who has its URL can call `/api/board/stream` and spend your LLM credits, so close it when you finish.
+
+## Known limits
+
+- One voice channel per server process.
+- Discord's Activity content policy blocks external hosts, so `WebImage` results may not load inside Discord. The local meme bank does.

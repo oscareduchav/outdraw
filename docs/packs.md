@@ -12,46 +12,54 @@ Built on `elastic-ui` (`0.35.3`) with `ink` / Rough.js hand-drawn diagram toggle
 
 ## 2. Excalidraw (`src/lib/openui/packs/excali.js`)
 
-Lazy-loaded (`defineAsyncComponent`) React bridge (`src/lib/excalidraw/mountExcalidraw.js` + `src/components/ExcalidrawBoard.vue`) running `@excalidraw/excalidraw` (`0.18.1`) and `@excalidraw/mermaid-to-excalidraw` (`3.6.0`), styled flat with neutral tokens and local fonts in `public/fonts/`:
+Lazy-loaded (`defineAsyncComponent`) React bridge (`src/lib/excalidraw/mountExcalidraw.js` + `src/components/ExcalidrawBoard.vue`) running `@excalidraw/excalidraw` (`0.18.1`) and `@excalidraw/mermaid-to-excalidraw` (`3.6.0`), drawn on a transparent canvas with local fonts in `public/fonts/`:
 
 - `SketchDiagram(title, nodes, edges?, direction?, caption?, height?)`: auto-lays out `SketchNode` (`box`, `ellipse`, `diamond`) and `SketchEdge` arrows via `convertToExcalidrawElements` without overlapping shapes.
 - `MermaidSketch(title, mermaid, caption?, height?)`: parses Mermaid syntax (`flowchart`, `sequence`, `state`, `class`, `timeline`) into an editable Excalidraw scene.
-- `SketchNotes(title, points, caption?, height?)`: generates clean sticky-note grids in Excalidraw.
-- Includes `WebImage`.
+- `SketchNotes(title, points, caption?, height?)`: sticky-note grids in Excalidraw.
 
-## 3. Gen-Z / Memes (`src/lib/openui/packs/genz.js`)
+## 3. Gen-Z (`src/lib/openui/packs/genz.js`)
 
-Combines Swiss structural framing (`1px` ink borders, corner metadata tags) with die-cut sticker badges and instant meme templates (`src/components/MemeCard.vue`, `ReactionBurst.vue`, `HotTakePoll.vue`, `VibeCheck.vue`):
+Lowercase, deadpan, in the speaker's language. Flat warm-neutral surfaces, no sticker badges or card frames. The voice rules and their sources are in [genz-voice.md](genz-voice.md).
 
-- `MemeCard`: renders `trap-card`, `classic`, `two-panel` and `reaction-quote` layouts using cached Imgflip templates (`GET https://api.imgflip.com/get_memes`) or `/api/image-search`, with local CSS captions (no Imgflip API key required).
-- `ReactionBurst`: 1-5 tilted die-cut badges (`pill`, `starburst`, `oval`, `tape`).
-- `HotTakePoll`: interactive live click-voting poll card (`2-4` options).
-- `VibeCheck`: segmented `0-100` status gauge with inverted verdict pill.
-- Includes `WebImage`.
+| Component | Signature | Use |
+|---|---|---|
+| `MemeCard` | `(template, slots, caption?, query?)` | A meme from the local bank; `slots` fill its text boxes in order |
+| `ReactionBurst` | `(headline, reactions, subtext?)` | One flat line with tappable reactions |
+| `HotTakePoll` | `(prompt, options, note?)` | 2–4 option click poll |
+| `VibeCheck` | `(label, score, verdict, leftPole?, rightPole?, tags?)` | 0–100 gauge with a dry verdict |
+| `ThermalReceipt` | `(title, items, total?, footer?)` | Till receipt with perforated edges: recaps, the bill for an excuse |
+| `TierList` | `(title, tiers)` | S–F rows, rank shown as tone |
+| `AlignmentMatrix` | `(title, xAxis, yAxis, cells)` | 2×2 or 3×3 grid on two axes |
+| `IcebergChart` | `(title, layers)` | Surface to abyss; deeper layers reveal on click |
+| `RetroDialog` | `(title, message, kind?, buttons?, lines?)` | Monochrome old-OS window: `alert`, `confirm`, `log` |
+| `BingoCard` | `(title, cells)` | Clickable 3×3 or 4×4, detects a line |
+| `StarterPack` | `(title, items)` | Uneven collage of 3–6 things |
+| `DmThreadCard` | `(messages, title?, status?)` | Short chat thread |
 
-## 4. `WebImage` & Server Image Cascade (`server/imageSearch.js`)
+Without an LLM key, `server/fallbackGenz.js` picks one format from what was said (a deploy, an exam, a comparison, "bingo", "recap"…) and fills it with written copy in Spanish or English.
 
-Models emit `WebImage(query="...", alt="...", caption="...", frame="editorial")` **sparingly** — only when a real photo, map, portrait, or chart is strictly clearer than an `Elastic` diagram or `Excalidraw` sketch (never forced by default on every turn). `src/components/WebImageCard.vue` resolves `GET /api/image-search?q=...` once (cached in memory) through:
+## 4. Meme bank (`server/memeBank.json` + `public/memes/`)
+
+19 templates in four packs: **Reactions**, **Tech / Dev**, **Gaming**, **Classroom**. Images are Wikimedia Commons files in the public domain or CC0, plus three original SVG formats (no/yes, two buttons, four levels). Author, license and source are recorded per template.
+
+Each template declares anchored text boxes in percentages of the image, so the model only writes the lines:
+
+```json
+{ "x": 58, "y": 38, "w": 42, "h": 12, "rot": 3, "align": "center", "style": "tag", "hint": "the enormous pile" }
+```
+
+`style` is `strip` (white caption bar), `tag` (label stuck on the picture), `plain` (white outlined text) or `ink` (black text on a light area). Text is sized to fit its box.
+
+**Matching** (`server/memes.js`): with the local EmbeddingGemma model downloaded, templates are ranked by similarity to their Spanish and English descriptions; otherwise by keywords. Only the six closest templates are listed in the LLM prompt. `GET /api/memes/templates?pack=dev` lists them, `GET /api/memes/match?q=…` returns the best one.
+
+**Reactions:** each meme has upvote / meh / downvote buttons on hover, scored like Make it Meme (everyone upvoting = 1000). Tallies stay on that screen; they are not synced between devices.
+
+To add a template: drop the image in `public/memes/`, add an entry with its slots, and run `npm test` (it checks the file, license, bounds and that the examples fit).
+
+## 5. `WebImage` & Server Image Cascade (`server/imageSearch.js`)
+
+Models emit `WebImage(query="...", alt="...", caption="...", frame="editorial")` **sparingly**, only when a real photo, map, portrait, or chart is clearer than a diagram or sketch. `src/components/WebImageCard.vue` resolves `GET /api/image-search?q=...` once (cached in memory) through:
 
 1. **OpenUI Gateway (`POST https://api.thesys.dev/v1/search/images`)** when `THESYS_API_KEY` is configured.
 2. **Zero-key fallback cascade:** Wikipedia PageImages (`en.wikipedia.org/w/api.php`) -> Openverse (`api.openverse.org/v1/images/`) -> Wikimedia Commons (`commons.wikimedia.org/w/api.php`), displaying source/author attribution below the image.
-
-## 5. Planned `genz` Expansions & Local Meme Bank
-
-Research across 22 visual UI patterns and internet-native formats identified 8 flat, warm-neutral components queued for `src/lib/openui/packs/genz.js`:
-
-1. **`ThermalReceipt`**: monospaced itemized receipt with perforated edge and `tabular-nums` summary (session recaps, excuse bills).
-2. **`TierList`**: `S`–`F` ranked comparison rows with neutral tonal badges.
-3. **`AlignmentMatrix`**: 2×2 / 3×3 Swiss grid categorizing ideas, tools, or call participants along two axes.
-4. **`IcebergChart`**: tonal surface-to-abyss layered breakdown (`bg-surface-raised` down to `bg-surface-sunk`) with click-to-reveal depth.
-5. **`RetroDialog`**: monochrome Win98/System-7 crisp frame (`alert`, `confirm`, `log`) for punchy call interruptions.
-6. **`BingoCard`**: interactive `3×3` / `4×4` live clickable grid for recurring lecture or call tropes.
-7. **`StarterPack`**: asymmetric bento collage card summarizing an archetype or stack.
-8. **`DmThreadCard`**: compact message-bubble exchange dramatizing two viewpoints.
-
-For memes, planned upgrades follow **Make It Meme** (`makeitmeme.com`) mechanics:
-- **Pre-downloaded local template bank with anchored text-box slots** (`[{ x, y, w, h, rot }]` per panel/character/button, like Make It Meme Studio), so the LLM only fills punchline slots (`slots: [...]`) with zero network latency or broken layouts.
-- **Themed template sub-packs** (Tech/Dev, Gaming, Anime, Classroom) selected via local **semantic RAG** (`EmbeddingGemma` / `Qwen3-Embedding-0.6B`, see [docs/ml-architecture.md](ml-architecture.md)).
-- **Live group reactions** on rendered memes (`Upvote` / `Meh` / `Downvote` and `Same Meme` comparison bursts in Discord calls).
-
-
