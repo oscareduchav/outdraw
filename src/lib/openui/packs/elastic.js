@@ -118,7 +118,7 @@ export function createElasticPack({ stub = false } = {}) {
     component: r(({ markdown: source }) => markdown(source)),
   })
 
-  const Callout = defineComponent({
+  const CalloutComp = defineComponent({
     name: 'Callout',
     description: 'Short highlighted takeaway, tip, warning or key question.',
     props: z.object({
@@ -138,7 +138,7 @@ export function createElasticPack({ stub = false } = {}) {
     component: r(({ title, text }) => h(StepsItem, { title }, () => markdown(text))),
   })
 
-  const Steps = defineComponent({
+  const StepsComp = defineComponent({
     name: 'Steps',
     description: 'Ordered procedure or live reasoning sequence.',
     props: z.object({ items: z.array(StepItem.ref) }),
@@ -172,7 +172,7 @@ export function createElasticPack({ stub = false } = {}) {
     }),
   })
 
-  const DescriptionItem = defineComponent({
+  const DescriptionItemComp = defineComponent({
     name: 'DescriptionItem',
     description: 'One key term and its concise definition.',
     props: z.object({ term: z.string(), text: z.string() }),
@@ -187,7 +187,7 @@ export function createElasticPack({ stub = false } = {}) {
   const DescriptionListComp = defineComponent({
     name: 'DescriptionList',
     description: 'Glossary or key-value breakdown for concepts mentioned aloud.',
-    props: z.object({ items: z.array(DescriptionItem.ref) }),
+    props: z.object({ items: z.array(DescriptionItemComp.ref) }),
     component: r(({ items }, renderNode) =>
       h(DescriptionList, { divided: true, class: 'not-prose' }, () => renderNode(items ?? [])),
     ),
@@ -448,12 +448,12 @@ export function createElasticPack({ stub = false } = {}) {
   const components = [
     Heading,
     Text,
-    Callout,
-    Steps,
+    CalloutComp,
+    StepsComp,
     StepItem,
     TableComp,
     DescriptionListComp,
-    DescriptionItem,
+    DescriptionItemComp,
     Cards,
     CardComp,
     CodeBlockComp,
@@ -475,8 +475,8 @@ export function createElasticPack({ stub = false } = {}) {
   const blockRefs = [
     Heading.ref,
     Text.ref,
-    Callout.ref,
-    Steps.ref,
+    CalloutComp.ref,
+    StepsComp.ref,
     TableComp.ref,
     DescriptionListComp.ref,
     Cards.ref,
