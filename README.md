@@ -12,7 +12,7 @@
   <a href="#run-it-locally">Run it locally</a> · <a href="README.es.md">Español</a> · <a href="docs/packs.md">UI packs</a> · <a href="ROADMAP.md">Roadmap</a>
 </p>
 
-> **Status: working prototype.** The web app, the local ONNX models and the browser mic path run today. The Discord bot has only been tested against a fake voice connection, no real LLM has been called with the current prompt, and the gate training notebook has only been run in its small smoke-test mode.
+> **Status: working prototype.** The web app, board generation with a real LLM, the local ONNX models and the browser mic path run today. The Discord bot has only been tested against a fake voice connection, and the gate training notebook has only been run in its small smoke-test mode.
 
 ## What is outdraw?
 

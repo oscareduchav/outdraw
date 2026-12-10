@@ -12,7 +12,7 @@
   <a href="#arrancar-en-local">Arrancar en local</a> · <a href="README.md">English</a> · <a href="docs/packs.md">Packs UI</a> · <a href="ROADMAP.md">Roadmap</a>
 </p>
 
-> **Estado: prototipo funcional.** La web, los modelos ONNX locales y el micro del navegador funcionan hoy. El bot de Discord solo se ha probado contra una conexión de voz simulada, no se ha llamado a ningún LLM real con el prompt actual y el notebook de entrenamiento del gate solo se ha ejecutado en su modo de prueba reducido.
+> **Estado: prototipo funcional.** La web, la generación de pizarras con un LLM real, los modelos ONNX locales y el micro del navegador funcionan hoy. El bot de Discord solo se ha probado contra una conexión de voz simulada y el notebook de entrenamiento del gate solo se ha ejecutado en su modo de prueba reducido.
 
 ## Qué es outdraw
 

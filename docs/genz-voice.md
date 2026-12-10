@@ -31,11 +31,12 @@ Checked on December 9–10, 2026. Platform feeds (X, TikTok, Discord, Reddit) we
 These are design judgements built on the findings above, not facts about a generation.
 
 1. **Speak the speaker's language.** Spanish in, Spanish out. Never translate their words.
-2. **lowercase, short, flat.** No exclamation marks, no all caps, no emoji strings.
+2. **lowercase, short, flat.** No exclamation marks, no all caps, no emoji strings. Lowercase is not sloppy: Spanish keeps its accents and ñ.
 3. **Dry contrast over punchlines:** the claim vs. what happened.
 4. **Quote the speaker.** "es un cambio de dos líneas" under a staring cat beats any invented slogan.
 5. **Slang is seasoning, not the voice.** It expires fast, so the default copy uses plain words.
-6. **Raw crops, no decoration.** Real photos and paintings cropped hard, white caption strips, no die-cut stickers, tilted uppercase badges or "trading card" frames.
+6. **One block is usually the whole joke.** A second one has to add something.
+7. **Raw crops, no decoration.** Real photos and paintings cropped hard, white caption strips, no die-cut stickers, tilted uppercase badges or "trading card" frames.
 
 | Instead of | Write |
 |---|---|

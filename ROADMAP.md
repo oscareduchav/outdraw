@@ -2,7 +2,6 @@
 
 ## Next
 
-- [ ] **Try the real LLM**: set `LLM_API_KEY` and check that a model follows the new `genz` voice, picks meme templates by id and fills their slots. Only the local generator has been exercised.
 - [ ] **Connect Discord for real**: register the application, set the tokens and run through [docs/discord.md](docs/discord.md), first with the bot and a browser, then as an Activity.
 - [ ] **Train the gate**: collect a few real Spanish sessions with *Exportar decisiones*, fix the labels and run [ml/train_gate_colab.ipynb](ml/train_gate_colab.ipynb) on a GPU. Compare with `npm run gate:eval` before switching it on.
 - [ ] **Spanish voice check**: measure Smart Turn and the gate thresholds on real Spanish speech and adjust `server/gate/cadence.js`.
@@ -22,5 +21,6 @@
 - [x] **Wake-up gate**: `WAIT / EVOLVE / NEW_SCENE` with Smart Turn v3.2 and EmbeddingGemma on CPU, `Asiduidad` profiles and teacher whispers ([docs/ml-architecture.md](docs/ml-architecture.md)). Pending: Spanish audio measurements.
 - [x] **Training notebook**: 3-class head on YTSeg plus session logs, `int8` ONNX export. Run only in smoke mode.
 - [x] **Discord**: Activity handshake with web fallback and a per-speaker voice bridge, tested against a fake voice connection. Pending: real tokens.
+- [x] **Real LLM check**: all three packs in Spanish and English against `gemini-3.8-flash` through Google's OpenAI-compatible endpoint, including every `genz` block and meme slot filling. Fixed what only a real model triggered: nested quotes, invented components and icon names, missing Spanish accents, clipped Excalidraw text and sketches freezing mid-stream.
 - [x] **Fixes found while verifying**: `Steps`, `Callout` and `DescriptionList` items rendered empty; Excalidraw strokes were invisible in dark mode; the local generator emitted OpenUI the parser rejected.
 - [x] **Research**: prototypes, prior art and learning evidence ([docs/prior-art.md](docs/prior-art.md), [docs/research.md](docs/research.md)).
