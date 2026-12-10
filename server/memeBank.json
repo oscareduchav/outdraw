@@ -94,12 +94,12 @@
       "name": "Cabanel, the glare",
       "file": "/memes/fallen-angel-eyes.jpg",
       "width": 800,
-      "height": 400,
+      "height": 546,
       "about": "eyes full of held back tears and resentment, quiet rage after being corrected",
       "aboutEs": "ojos llenos de lágrimas contenidas y rencor, rabia callada después de que te corrijan",
       "keywords": ["rage", "tears", "corrected", "resentment", "betrayed", "rabia", "lágrimas", "corregido", "rencor", "traición"],
       "slots": [
-        { "x": 0, "y": 76, "w": 100, "h": 24, "rot": 0, "align": "center", "style": "strip", "hint": "what hurt" }
+        { "x": 0, "y": 78, "w": 100, "h": 22, "rot": 0, "align": "center", "style": "strip", "hint": "what hurt" }
       ],
       "example": { "en": ["\"changes requested\""], "es": ["\"hay que cambiar un par de cosas\""] },
       "credit": { "author": "Alexandre Cabanel", "license": "Public domain", "url": "https://commons.wikimedia.org/wiki/File:Alexandre_Cabanel_-_Fallen_Angel_(cropped).jpg" }
@@ -132,8 +132,8 @@
       "aboutEs": "dos personas manejando a mano un ordenador antiguo gigante, infraestructura heredada, mantener sistemas viejos, servidores",
       "keywords": ["legacy", "server", "ops", "infra", "old system", "heredado", "servidor", "sistema viejo", "mantenimiento"],
       "slots": [
-        { "x": 2, "y": 4, "w": 36, "h": 13, "rot": 0, "align": "center", "style": "tag", "hint": "left operator" },
-        { "x": 58, "y": 12, "w": 38, "h": 13, "rot": 0, "align": "center", "style": "tag", "hint": "right operator" },
+        { "x": 2, "y": 3, "w": 36, "h": 17, "rot": 0, "align": "center", "style": "tag", "hint": "left operator" },
+        { "x": 58, "y": 10, "w": 38, "h": 17, "rot": 0, "align": "center", "style": "tag", "hint": "right operator" },
         { "x": 0, "y": 82, "w": 100, "h": 18, "rot": 0, "align": "center", "style": "strip", "hint": "the system" }
       ],
       "example": { "en": ["the intern", "also the intern", "production, nobody knows how it works"], "es": ["el de prácticas", "el otro de prácticas", "producción, nadie sabe cómo funciona"] },
@@ -151,8 +151,8 @@
       "keywords": ["deploy", "friday", "mission", "risky", "team", "lead", "desplegar", "viernes", "arriesgado", "equipo", "producción"],
       "slots": [
         { "x": 0, "y": 0, "w": 100, "h": 16, "rot": 0, "align": "center", "style": "strip", "hint": "the mission" },
-        { "x": 24, "y": 20, "w": 30, "h": 12, "rot": -3, "align": "center", "style": "tag", "hint": "the one standing up" },
-        { "x": 48, "y": 80, "w": 46, "h": 13, "rot": 0, "align": "center", "style": "tag", "hint": "the ones rowing" }
+        { "x": 24, "y": 17, "w": 32, "h": 17, "rot": -3, "align": "center", "style": "tag", "hint": "the one standing up" },
+        { "x": 46, "y": 79, "w": 50, "h": 17, "rot": 0, "align": "center", "style": "tag", "hint": "the ones rowing" }
       ],
       "example": { "en": ["deploying friday at 11pm", "the guy who suggested it", "everyone on call"], "es": ["desplegar un viernes a las once", "el que lo propuso", "los que están de guardia"] },
       "credit": { "author": "Emanuel Leutze", "license": "Public domain", "url": "https://commons.wikimedia.org/wiki/File:Washington_Crossing_the_Delaware_by_Emanuel_Leutze,_MMA-NYC,_1851.jpg" }
@@ -254,7 +254,7 @@
       "keywords": ["class", "chaos", "teacher", "group project", "nobody listening", "clase", "caos", "profe", "trabajo en grupo", "nadie atiende"],
       "slots": [
         { "x": 0, "y": 0, "w": 100, "h": 15, "rot": 0, "align": "center", "style": "strip", "hint": "the moment" },
-        { "x": 38, "y": 40, "w": 30, "h": 11, "rot": 0, "align": "center", "style": "tag", "hint": "the teacher" },
+        { "x": 38, "y": 37, "w": 32, "h": 15, "rot": 0, "align": "center", "style": "tag", "hint": "the teacher" },
         { "x": 4, "y": 84, "w": 40, "h": 11, "rot": -2, "align": "center", "style": "tag", "hint": "everyone else" }
       ],
       "example": { "en": ["friday last period", "the one explaining recursion", "us"], "es": ["viernes a última hora", "el que explica recursividad", "nosotros"] },
@@ -271,8 +271,8 @@
       "aboutEs": "un grupo inclinado mirando cómo alguien disecciona algo, revisión de código, analizar un error muy de cerca",
       "keywords": ["review", "autopsy", "analyze", "everyone watching", "debug", "revisión", "analizar", "todos mirando", "error", "depurar"],
       "slots": [
-        { "x": 58, "y": 6, "w": 40, "h": 12, "rot": 0, "align": "center", "style": "tag", "hint": "the one explaining" },
-        { "x": 2, "y": 6, "w": 40, "h": 12, "rot": 0, "align": "center", "style": "tag", "hint": "the audience" },
+        { "x": 58, "y": 4, "w": 40, "h": 14, "rot": 0, "align": "center", "style": "tag", "hint": "the one explaining" },
+        { "x": 2, "y": 4, "w": 40, "h": 16, "rot": 0, "align": "center", "style": "tag", "hint": "the audience" },
         { "x": 24, "y": 82, "w": 52, "h": 13, "rot": 0, "align": "center", "style": "tag", "hint": "the thing on the table" }
       ],
       "example": { "en": ["the senior", "everyone pretending to follow", "my first commit"], "es": ["el que sabe", "todos haciendo que lo pillan", "mi primer commit"] },

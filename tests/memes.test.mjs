@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { MEME_PACKS, MEME_TEMPLATES, getTemplate, matchMeme, rankMemes } from '../server/memes.js'
 import { lintVoice } from '../server/genzVoice.js'
-import { fitFontSize, scoreVotes, slotStyle } from '../src/lib/memes/layout.js'
+import { countLines, fitFontSize, scoreVotes, slotStyle } from '../src/lib/memes/layout.js'
 
 const publicFile = (path) => new URL(`../public${path}`, import.meta.url)
 
@@ -71,6 +71,20 @@ test('an explicit id wins and a themed pack restricts the search', async () => {
   assert.equal(getTemplate('nope'), null)
 })
 
+test('every bank example fits its box without clipping', () => {
+  for (const t of MEME_TEMPLATES) {
+    for (const lang of ['en', 'es']) {
+      t.slots.forEach((slot, i) => {
+        const text = t.example[lang][i]
+        const size = fitFontSize(text, slot, t.width, t.height)
+        const lines = countLines(text, Math.floor((slot.w * 0.97 - 0.9 * size) / (size * 0.56)))
+        const boxHeight = slot.h * (t.height / t.width)
+        assert.ok(lines * size * 1.15 <= boxHeight, `${t.id}/${lang}: "${text}" needs ${lines} lines`)
+      })
+    }
+  }
+})
+
 test('slot geometry and Make It Meme style scoring', () => {
   assert.deepEqual(slotStyle({ x: 10, y: 20, w: 50, h: 15, rot: -3, align: 'left' }), {
     left: '10%',
@@ -82,6 +96,8 @@ test('slot geometry and Make It Meme style scoring', () => {
   })
   const slot = { x: 0, y: 0, w: 100, h: 18 }
   assert.ok(fitFontSize('short', slot, 800, 600) > fitFontSize('a much longer caption '.repeat(6), slot, 800, 600))
+  assert.equal(countLines('one two three', 7), 2)
+  assert.equal(countLines('unbreakable', 5), Infinity)
 
   assert.equal(scoreVotes({}), 0)
   assert.equal(scoreVotes({ up: 4 }), 1000)

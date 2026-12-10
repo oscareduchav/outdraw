@@ -16,17 +16,35 @@ export function slotStyle(slot) {
   }
 }
 
-/** Largest font size (in cqw) at which `text` should fit inside the slot box. */
+const GLYPH_EM = 0.56 // average glyph width of a semibold sans
+const LINE_EM = 1.15
+
+/** Greedy word wrap: how many lines `text` takes with `perLine` characters per line. */
+export function countLines(text, perLine) {
+  let lines = 1
+  let used = 0
+  for (const word of String(text).split(/\s+/).filter(Boolean)) {
+    if (word.length > perLine) return Infinity
+    const next = used ? used + 1 + word.length : word.length
+    if (next > perLine) {
+      lines++
+      used = word.length
+    } else {
+      used = next
+    }
+  }
+  return lines
+}
+
+/** Largest font size (in cqw) at which `text` fits inside the slot box once wrapped. */
 export function fitFontSize(text, slot, imageWidth, imageHeight) {
-  const chars = Math.max(1, String(text || '').length)
-  const boxW = slot.w * 0.9
-  const boxH = slot.h * (imageHeight / imageWidth) * 0.84
-  // A glyph averages ~0.56em wide with 1.15em line height.
-  const byArea = Math.sqrt((boxW * boxH) / (chars * 0.56 * 1.15))
-  const longestWord = Math.max(...String(text || ' ').split(/\s+/).map((w) => w.length), 1)
-  const byWord = boxW / (longestWord * 0.6)
-  const byHeight = boxH / 1.15
-  return Number(Math.max(2.2, Math.min(6.4, byArea, byWord, byHeight)).toFixed(2))
+  const boxH = slot.h * (imageHeight / imageWidth) * 0.92
+  for (let size = 6.4; size > 2.2; size -= 0.1) {
+    // The text span has 0.45em of padding on each side.
+    const perLine = Math.floor((slot.w * 0.97 - 0.9 * size) / (size * GLYPH_EM))
+    if (countLines(text, perLine) * size * LINE_EM <= boxH) return Number(size.toFixed(2))
+  }
+  return 2.2
 }
 
 /**
