@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+  <rect width="800" height="1000" fill="#ffffff"/>
+  <rect x="480" width="320" height="250" fill="#e6e4dd"/>
+  <rect x="480" y="250" width="320" height="250" fill="#a8a89f"/>
+  <rect x="480" y="500" width="320" height="250" fill="#52524c"/>
+  <rect x="480" y="750" width="320" height="250" fill="#1d1d1b"/>
+  <g stroke="#1d1d1b" stroke-width="5" fill="none">
+    <path d="M0 250h800M0 500h800M0 750h800M480 0v1000"/>
+  </g>
+  <!-- level 1: a dot -->
+  <circle cx="640" cy="125" r="14" fill="#1d1d1b"/>
+  <!-- level 2: dot with one ring -->
+  <circle cx="640" cy="375" r="22" fill="#1d1d1b"/>
+  <circle cx="640" cy="375" r="54" fill="none" stroke="#1d1d1b" stroke-width="7"/>
+  <!-- level 3: rings and rays -->
+  <g stroke="#f8f7f4" stroke-width="7" fill="none" stroke-linecap="round">
+    <circle cx="640" cy="625" r="30" fill="#f8f7f4"/>
+    <circle cx="640" cy="625" r="58"/>
+    <path d="M640 535v-18M640 733v-18M550 625h-18M748 625h-18M576 561l-13-13M717 702l-13-13M704 561l13-13M563 702l13-13"/>
+  </g>
+  <!-- level 4: everything at once -->
+  <g stroke="#f8f7f4" fill="none" stroke-linecap="round">
+    <circle cx="640" cy="875" r="34" fill="#f8f7f4" stroke="none"/>
+    <circle cx="640" cy="875" r="60" stroke-width="7"/>
+    <circle cx="640" cy="875" r="86" stroke-width="4" stroke-dasharray="4 14"/>
+    <path stroke-width="6" d="M640 765v18M640 967v18M522 875h22M736 875h22M556 791l20 20M704 939l20 20M724 791l-20 20M576 939l-20 20M594 773l8 20M686 957l8 20M742 829l-22 8M560 913l-22 8M742 921l-22-8M560 837l-22-8M686 773l-8 20M602 957l-8 20"/>
+  </g>
+</svg>

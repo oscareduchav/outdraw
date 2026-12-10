@@ -1,0 +1,335 @@
+{
+  "packs": [
+    { "id": "reactions", "label": "Reactions", "labelEs": "Reacciones" },
+    { "id": "dev", "label": "Tech / Dev", "labelEs": "Tech / Dev" },
+    { "id": "gaming", "label": "Gaming", "labelEs": "Gaming" },
+    { "id": "classroom", "label": "Classroom", "labelEs": "Clase" }
+  ],
+  "templates": [
+    {
+      "id": "tabby-stare",
+      "pack": "reactions",
+      "name": "Tabby stare",
+      "file": "/memes/tabby.jpg",
+      "width": 800,
+      "height": 905,
+      "about": "a cat looking straight at you with silent judgement after you said something questionable",
+      "aboutEs": "un gato que te mira fijamente juzgándote en silencio después de decir algo cuestionable",
+      "keywords": ["judging", "stare", "excuse", "sure", "doubt", "juzgar", "mirada", "excusa", "ya claro", "duda"],
+      "slots": [
+        { "x": 0, "y": 0, "w": 100, "h": 16, "rot": 0, "align": "center", "style": "strip", "hint": "what was just claimed" }
+      ],
+      "example": { "en": ["\"it's a two line change\""], "es": ["\"es un cambio de dos líneas\""] },
+      "credit": { "author": "Roc0ast3r", "license": "CC0", "url": "https://commons.wikimedia.org/wiki/File:Red_tabby_staring_at_the_camera.jpg" }
+    },
+    {
+      "id": "black-cat-lurk",
+      "pack": "reactions",
+      "name": "Cat peeking too close",
+      "file": "/memes/black-cat.jpg",
+      "width": 800,
+      "height": 600,
+      "about": "a black cat way too close to the camera, lurking, reading everything without saying a word",
+      "aboutEs": "un gato negro demasiado cerca de la cámara, cotilleando, leyéndolo todo sin decir nada",
+      "keywords": ["lurking", "reading", "chat", "late", "night", "curious", "cotilla", "leyendo", "grupo", "noche"],
+      "slots": [
+        { "x": 0, "y": 0, "w": 100, "h": 19, "rot": 0, "align": "center", "style": "strip", "hint": "who is lurking and on what" }
+      ],
+      "example": { "en": ["me reading the whole argument without replying"], "es": ["yo leyendo toda la bronca sin contestar"] },
+      "credit": { "author": "Roc0ast3r", "license": "CC0", "url": "https://commons.wikimedia.org/wiki/File:Black_cat_staring_at_the_camera_(2023-07-16).jpg" }
+    },
+    {
+      "id": "unimpressed-cat",
+      "pack": "reactions",
+      "name": "Unimpressed white cat",
+      "file": "/memes/bicolor-cat.jpg",
+      "width": 800,
+      "height": 600,
+      "about": "a white cat with half closed eyes, completely unimpressed and tired of this",
+      "aboutEs": "un gato blanco con los ojos a medio cerrar, nada impresionado y harto de esto",
+      "keywords": ["unimpressed", "tired", "bored", "again", "whatever", "cansado", "harto", "otra vez", "aburrido", "meh"],
+      "slots": [
+        { "x": 0, "y": 80, "w": 100, "h": 20, "rot": 0, "align": "center", "style": "strip", "hint": "the thing that keeps happening" }
+      ],
+      "example": { "en": ["another meeting that could have been a message"], "es": ["otra reunión que podía haber sido un mensaje"] },
+      "credit": { "author": "Roc0ast3r", "license": "CC0", "url": "https://commons.wikimedia.org/wiki/File:Bicolor_cat_staring_at_camera_(2023-08-12).jpg" }
+    },
+    {
+      "id": "mocker-point",
+      "pack": "reactions",
+      "name": "Ducreux, the mocker",
+      "file": "/memes/mocker.jpg",
+      "width": 786,
+      "height": 1000,
+      "about": "an eighteenth century man grinning and pointing at you, mocking someone who was proven wrong",
+      "aboutEs": "un señor del siglo dieciocho riéndose y señalándote, burlándose de quien se equivocó",
+      "keywords": ["laughing", "pointing", "told you", "wrong", "mock", "risa", "señalando", "te lo dije", "burla"],
+      "slots": [
+        { "x": 4, "y": 3, "w": 92, "h": 12, "rot": 0, "align": "center", "style": "plain", "hint": "setup" },
+        { "x": 40, "y": 68, "w": 56, "h": 12, "rot": -3, "align": "center", "style": "tag", "hint": "who he is pointing at" }
+      ],
+      "example": { "en": ["it worked on my machine", "whoever said that"], "es": ["en mi máquina funcionaba", "el que dijo eso"] },
+      "credit": { "author": "Joseph Ducreux", "license": "Public domain", "url": "https://commons.wikimedia.org/wiki/File:Joseph_Ducreux_-_Self-portrait_of_the_artist_as_a_mocker.jpg" }
+    },
+    {
+      "id": "desperate-man",
+      "pack": "reactions",
+      "name": "Courbet, the desperate man",
+      "file": "/memes/desperate.jpg",
+      "width": 800,
+      "height": 655,
+      "about": "a man grabbing his hair with wide eyes in pure panic, deadline stress, everything went wrong",
+      "aboutEs": "un hombre agarrándose el pelo con los ojos abiertos en pánico total, estrés por la entrega, todo ha salido mal",
+      "keywords": ["panic", "deadline", "stress", "broke", "oh no", "pánico", "entrega", "estrés", "roto", "agobio"],
+      "slots": [
+        { "x": 0, "y": 0, "w": 100, "h": 15, "rot": 0, "align": "center", "style": "strip", "hint": "when this happens" },
+        { "x": 18, "y": 81, "w": 64, "h": 13, "rot": 0, "align": "center", "style": "tag", "hint": "the inner thought" }
+      ],
+      "example": { "en": ["the demo is in ten minutes", "nothing compiles"], "es": ["la demo es en diez minutos", "no compila nada"] },
+      "credit": { "author": "Gustave Courbet", "license": "Public domain", "url": "https://commons.wikimedia.org/wiki/File:Gustave_Courbet_-_Le_D%C3%A9sesp%C3%A9r%C3%A9_(1843).jpg" }
+    },
+    {
+      "id": "fallen-angel-eyes",
+      "pack": "reactions",
+      "name": "Cabanel, the glare",
+      "file": "/memes/fallen-angel-eyes.jpg",
+      "width": 800,
+      "height": 400,
+      "about": "eyes full of held back tears and resentment, quiet rage after being corrected",
+      "aboutEs": "ojos llenos de lágrimas contenidas y rencor, rabia callada después de que te corrijan",
+      "keywords": ["rage", "tears", "corrected", "resentment", "betrayed", "rabia", "lágrimas", "corregido", "rencor", "traición"],
+      "slots": [
+        { "x": 0, "y": 76, "w": 100, "h": 24, "rot": 0, "align": "center", "style": "strip", "hint": "what hurt" }
+      ],
+      "example": { "en": ["\"changes requested\""], "es": ["\"hay que cambiar un par de cosas\""] },
+      "credit": { "author": "Alexandre Cabanel", "license": "Public domain", "url": "https://commons.wikimedia.org/wiki/File:Alexandre_Cabanel_-_Fallen_Angel_(cropped).jpg" }
+    },
+    {
+      "id": "hamilton-stack",
+      "pack": "dev",
+      "name": "Hamilton and the printouts",
+      "file": "/memes/hamilton.jpg",
+      "width": 800,
+      "height": 995,
+      "about": "a programmer standing next to a pile of code taller than her, a huge pull request or codebase",
+      "aboutEs": "una programadora al lado de una pila de código más alta que ella, un pull request o proyecto enorme",
+      "keywords": ["code", "pull request", "huge", "review", "documentation", "código", "enorme", "revisión", "documentación"],
+      "slots": [
+        { "x": 3, "y": 52, "w": 34, "h": 11, "rot": -2, "align": "center", "style": "tag", "hint": "the person" },
+        { "x": 56, "y": 38, "w": 42, "h": 12, "rot": 3, "align": "center", "style": "tag", "hint": "the enormous pile" }
+      ],
+      "example": { "en": ["me", "the \"small\" pull request"], "es": ["yo", "el pull request \"pequeñito\""] },
+      "credit": { "author": "Draper Laboratory, restored by Adam Cuerden", "license": "Public domain", "url": "https://commons.wikimedia.org/wiki/File:Margaret_Hamilton_-_restoration.jpg" }
+    },
+    {
+      "id": "eniac-ops",
+      "pack": "dev",
+      "name": "Two operators and ENIAC",
+      "file": "/memes/eniac.jpg",
+      "width": 800,
+      "height": 549,
+      "about": "two people operating a giant old computer by hand, legacy infrastructure, maintaining ancient systems, servers",
+      "aboutEs": "dos personas manejando a mano un ordenador antiguo gigante, infraestructura heredada, mantener sistemas viejos, servidores",
+      "keywords": ["legacy", "server", "ops", "infra", "old system", "heredado", "servidor", "sistema viejo", "mantenimiento"],
+      "slots": [
+        { "x": 2, "y": 4, "w": 36, "h": 13, "rot": 0, "align": "center", "style": "tag", "hint": "left operator" },
+        { "x": 58, "y": 12, "w": 38, "h": 13, "rot": 0, "align": "center", "style": "tag", "hint": "right operator" },
+        { "x": 0, "y": 82, "w": 100, "h": 18, "rot": 0, "align": "center", "style": "strip", "hint": "the system" }
+      ],
+      "example": { "en": ["the intern", "also the intern", "production, nobody knows how it works"], "es": ["el de prácticas", "el otro de prácticas", "producción, nadie sabe cómo funciona"] },
+      "credit": { "author": "Unidentified U.S. Army photographer", "license": "Public domain", "url": "https://commons.wikimedia.org/wiki/File:Two_women_operating_ENIAC_(full_resolution).jpg" }
+    },
+    {
+      "id": "delaware-deploy",
+      "pack": "dev",
+      "name": "Crossing the Delaware",
+      "file": "/memes/delaware.jpg",
+      "width": 800,
+      "height": 513,
+      "about": "a heroic captain standing in a boat crossing an icy river while everyone rows, a risky deploy or mission on a friday",
+      "aboutEs": "un capitán heroico de pie en un bote cruzando un río helado mientras todos reman, un despliegue arriesgado en viernes",
+      "keywords": ["deploy", "friday", "mission", "risky", "team", "lead", "desplegar", "viernes", "arriesgado", "equipo", "producción"],
+      "slots": [
+        { "x": 0, "y": 0, "w": 100, "h": 16, "rot": 0, "align": "center", "style": "strip", "hint": "the mission" },
+        { "x": 24, "y": 20, "w": 30, "h": 12, "rot": -3, "align": "center", "style": "tag", "hint": "the one standing up" },
+        { "x": 48, "y": 80, "w": 46, "h": 13, "rot": 0, "align": "center", "style": "tag", "hint": "the ones rowing" }
+      ],
+      "example": { "en": ["deploying friday at 11pm", "the guy who suggested it", "everyone on call"], "es": ["desplegar un viernes a las once", "el que lo propuso", "los que están de guardia"] },
+      "credit": { "author": "Emanuel Leutze", "license": "Public domain", "url": "https://commons.wikimedia.org/wiki/File:Washington_Crossing_the_Delaware_by_Emanuel_Leutze,_MMA-NYC,_1851.jpg" }
+    },
+    {
+      "id": "yes-no",
+      "pack": "dev",
+      "name": "No / yes",
+      "file": "/memes/yes-no.svg",
+      "width": 800,
+      "height": 800,
+      "about": "rejecting one option and preferring another, this instead of that, comparing two choices",
+      "aboutEs": "rechazar una opción y preferir otra, esto en vez de aquello, comparar dos alternativas",
+      "keywords": ["prefer", "instead", "versus", "choice", "better", "compare", "prefiero", "en vez de", "contra", "mejor", "comparar"],
+      "slots": [
+        { "x": 52, "y": 4, "w": 44, "h": 42, "rot": 0, "align": "center", "style": "ink", "hint": "rejected option" },
+        { "x": 52, "y": 54, "w": 44, "h": 42, "rot": 0, "align": "center", "style": "ink", "hint": "preferred option" }
+      ],
+      "example": { "en": ["reading the docs", "guessing for three hours"], "es": ["leer la documentación", "probar cosas tres horas"] },
+      "credit": { "author": "outdraw", "license": "Original drawing", "url": "" }
+    },
+    {
+      "id": "two-buttons",
+      "pack": "gaming",
+      "name": "Two buttons",
+      "file": "/memes/two-buttons.svg",
+      "width": 800,
+      "height": 800,
+      "about": "sweating while choosing between two buttons, an impossible dilemma where both options are tempting",
+      "aboutEs": "sudando al elegir entre dos botones, un dilema imposible donde las dos opciones tientan",
+      "keywords": ["dilemma", "choose", "sweating", "buttons", "hard decision", "dilema", "elegir", "botones", "decisión difícil"],
+      "slots": [
+        { "x": 9, "y": 10, "w": 36, "h": 19, "rot": 0, "align": "center", "style": "ink", "hint": "first button" },
+        { "x": 55, "y": 10, "w": 36, "h": 19, "rot": 0, "align": "center", "style": "ink", "hint": "second button" },
+        { "x": 10, "y": 87, "w": 80, "h": 11, "rot": 0, "align": "center", "style": "tag", "hint": "who is choosing" }
+      ],
+      "example": { "en": ["sleep", "one more ranked match", "me at 3am"], "es": ["dormir", "otra ranked", "yo a las tres"] },
+      "credit": { "author": "outdraw", "license": "Original drawing", "url": "" }
+    },
+    {
+      "id": "duo-cats",
+      "pack": "gaming",
+      "name": "The duo",
+      "file": "/memes/two-cats.jpg",
+      "width": 800,
+      "height": 698,
+      "about": "two very different cats walking together, a duo or squad where each one plays a completely different role",
+      "aboutEs": "dos gatos muy distintos caminando juntos, un dúo o equipo donde cada uno juega un papel totalmente diferente",
+      "keywords": ["duo", "team", "squad", "partner", "support", "carry", "pareja", "equipo", "compañero", "amigo"],
+      "slots": [
+        { "x": 3, "y": 83, "w": 40, "h": 13, "rot": -2, "align": "center", "style": "tag", "hint": "left cat" },
+        { "x": 55, "y": 5, "w": 42, "h": 13, "rot": 2, "align": "center", "style": "tag", "hint": "right cat" }
+      ],
+      "example": { "en": ["me reading the strategy", "my duo, already dead"], "es": ["yo mirando la estrategia", "mi dúo, ya muerto"] },
+      "credit": { "author": "Narulaeducation", "license": "CC0", "url": "https://commons.wikimedia.org/wiki/File:Cats_staring.jpg" }
+    },
+    {
+      "id": "scream-ranked",
+      "pack": "gaming",
+      "name": "The Scream",
+      "file": "/memes/scream.jpg",
+      "width": 800,
+      "height": 993,
+      "about": "an existential scream, losing again, a losing streak or lag at the worst moment",
+      "aboutEs": "un grito existencial, perder otra vez, una racha de derrotas o lag en el peor momento",
+      "keywords": ["scream", "losing", "lag", "defeat", "ranked", "crash", "grito", "perder", "derrota", "partida"],
+      "slots": [
+        { "x": 5, "y": 3, "w": 90, "h": 13, "rot": 0, "align": "center", "style": "plain", "hint": "setup" },
+        { "x": 8, "y": 84, "w": 84, "h": 12, "rot": 0, "align": "center", "style": "tag", "hint": "the blow" }
+      ],
+      "example": { "en": ["one hit from winning", "your connection is unstable"], "es": ["a un golpe de ganar", "tu conexión es inestable"] },
+      "credit": { "author": "Edvard Munch", "license": "Public domain", "url": "https://commons.wikimedia.org/wiki/File:Edvard_Munch,_1893,_The_Scream,_oil,_tempera_and_pastel_on_cardboard,_91_x_73_cm,_National_Gallery_of_Norway.jpg" }
+    },
+    {
+      "id": "rug-cat",
+      "pack": "gaming",
+      "name": "Waiting in the lobby",
+      "file": "/memes/shorthair.jpg",
+      "width": 800,
+      "height": 600,
+      "about": "a cat sitting alone on a rug looking up, waiting for you to join, patiently waiting in the lobby",
+      "aboutEs": "un gato sentado solo en la alfombra mirando hacia arriba, esperando a que te conectes en la sala",
+      "keywords": ["waiting", "lobby", "alone", "join", "afk", "late", "esperando", "sala", "solo", "conectar", "tarde"],
+      "slots": [
+        { "x": 0, "y": 0, "w": 100, "h": 18, "rot": 0, "align": "center", "style": "strip", "hint": "what it is waiting for" }
+      ],
+      "example": { "en": ["\"joining in five\" (40 minutes ago)"], "es": ["\"entro en cinco\" (hace 40 minutos)"] },
+      "credit": { "author": "JasonClark100223", "license": "CC0", "url": "https://commons.wikimedia.org/wiki/File:American_Shorthair_staring_at_camera.jpg" }
+    },
+    {
+      "id": "village-school",
+      "pack": "classroom",
+      "name": "The village school",
+      "file": "/memes/village-school.jpg",
+      "width": 800,
+      "height": 622,
+      "about": "a completely chaotic classroom where nobody is paying attention to the teacher, group project chaos",
+      "aboutEs": "un aula en caos absoluto donde nadie atiende al profesor, el desastre de un trabajo en grupo",
+      "keywords": ["class", "chaos", "teacher", "group project", "nobody listening", "clase", "caos", "profe", "trabajo en grupo", "nadie atiende"],
+      "slots": [
+        { "x": 0, "y": 0, "w": 100, "h": 15, "rot": 0, "align": "center", "style": "strip", "hint": "the moment" },
+        { "x": 38, "y": 40, "w": 30, "h": 11, "rot": 0, "align": "center", "style": "tag", "hint": "the teacher" },
+        { "x": 4, "y": 84, "w": 40, "h": 11, "rot": -2, "align": "center", "style": "tag", "hint": "everyone else" }
+      ],
+      "example": { "en": ["friday last period", "the one explaining recursion", "us"], "es": ["viernes a última hora", "el que explica recursividad", "nosotros"] },
+      "credit": { "author": "Jan Steen", "license": "Public domain", "url": "https://commons.wikimedia.org/wiki/File:Steen,_Jan_Havickszoon_-_The_Village_School_-_c._1670.jpg" }
+    },
+    {
+      "id": "anatomy-lesson",
+      "pack": "classroom",
+      "name": "The anatomy lesson",
+      "file": "/memes/anatomy-lesson.jpg",
+      "width": 800,
+      "height": 603,
+      "about": "a group leaning in to watch one person dissect something, code review, studying a mistake very closely",
+      "aboutEs": "un grupo inclinado mirando cómo alguien disecciona algo, revisión de código, analizar un error muy de cerca",
+      "keywords": ["review", "autopsy", "analyze", "everyone watching", "debug", "revisión", "analizar", "todos mirando", "error", "depurar"],
+      "slots": [
+        { "x": 58, "y": 6, "w": 40, "h": 12, "rot": 0, "align": "center", "style": "tag", "hint": "the one explaining" },
+        { "x": 2, "y": 6, "w": 40, "h": 12, "rot": 0, "align": "center", "style": "tag", "hint": "the audience" },
+        { "x": 24, "y": 82, "w": 52, "h": 13, "rot": 0, "align": "center", "style": "tag", "hint": "the thing on the table" }
+      ],
+      "example": { "en": ["the senior", "everyone pretending to follow", "my first commit"], "es": ["el que sabe", "todos haciendo que lo pillan", "mi primer commit"] },
+      "credit": { "author": "Rembrandt", "license": "Public domain", "url": "https://commons.wikimedia.org/wiki/File:Rembrandt_-_The_Anatomy_Lesson_of_Dr_Nicolaes_Tulp.jpg" }
+    },
+    {
+      "id": "calling-me",
+      "pack": "classroom",
+      "name": "Who, me?",
+      "file": "/memes/calling.jpg",
+      "width": 800,
+      "height": 748,
+      "about": "someone points across the room and a man points at himself asking who me, being picked to answer the question",
+      "aboutEs": "alguien señala desde el otro lado y un hombre se señala preguntando quién yo, te sacan a responder",
+      "keywords": ["who me", "pointing", "picked", "volunteer", "question", "quién yo", "señalar", "te toca", "pregunta", "salir a la pizarra"],
+      "slots": [
+        { "x": 62, "y": 30, "w": 36, "h": 11, "rot": 0, "align": "center", "style": "tag", "hint": "the one pointing" },
+        { "x": 18, "y": 30, "w": 36, "h": 11, "rot": 0, "align": "center", "style": "tag", "hint": "the one chosen" }
+      ],
+      "example": { "en": ["\"someone explain it back\"", "me, last row"], "es": ["\"que alguien lo explique\"", "yo en la última fila"] },
+      "credit": { "author": "Caravaggio", "license": "Public domain", "url": "https://commons.wikimedia.org/wiki/File:Caravaggio,_Michelangelo_Merisi_da_-_The_Calling_of_Saint_Matthew_-_1599-1600_(hi_res).jpg" }
+    },
+    {
+      "id": "wanderer-syllabus",
+      "pack": "classroom",
+      "name": "Wanderer above the fog",
+      "file": "/memes/wanderer.jpg",
+      "width": 781,
+      "height": 1000,
+      "about": "a lone man on a peak staring at an endless sea of fog, facing everything left to study or an enormous backlog",
+      "aboutEs": "un hombre solo en una cima mirando un mar de niebla infinito, ante todo lo que queda por estudiar o un backlog enorme",
+      "keywords": ["syllabus", "study", "backlog", "overwhelming", "exam", "future", "temario", "estudiar", "examen", "queda todo", "futuro"],
+      "slots": [
+        { "x": 5, "y": 4, "w": 90, "h": 13, "rot": 0, "align": "center", "style": "ink", "hint": "what lies ahead" },
+        { "x": 12, "y": 84, "w": 76, "h": 11, "rot": 0, "align": "center", "style": "tag", "hint": "when" }
+      ],
+      "example": { "en": ["the syllabus", "exam is tomorrow"], "es": ["el temario", "el examen es mañana"] },
+      "credit": { "author": "Caspar David Friedrich", "license": "Public domain", "url": "https://commons.wikimedia.org/wiki/File:Caspar_David_Friedrich_-_Wanderer_above_the_sea_of_fog.jpg" }
+    },
+    {
+      "id": "four-levels",
+      "pack": "classroom",
+      "name": "Four levels",
+      "file": "/memes/four-levels.svg",
+      "width": 800,
+      "height": 1000,
+      "about": "four escalating levels of understanding from basic to absurdly enlightened",
+      "aboutEs": "cuatro niveles que van subiendo, de lo básico a lo absurdamente iluminado",
+      "keywords": ["levels", "evolution", "escalation", "smarter", "stages", "niveles", "evolución", "fases", "cada vez más"],
+      "slots": [
+        { "x": 3, "y": 2, "w": 54, "h": 21, "rot": 0, "align": "center", "style": "ink", "hint": "level 1, basic" },
+        { "x": 3, "y": 27, "w": 54, "h": 21, "rot": 0, "align": "center", "style": "ink", "hint": "level 2" },
+        { "x": 3, "y": 52, "w": 54, "h": 21, "rot": 0, "align": "center", "style": "ink", "hint": "level 3" },
+        { "x": 3, "y": 77, "w": 54, "h": 21, "rot": 0, "align": "center", "style": "ink", "hint": "level 4, unhinged" }
+      ],
+      "example": { "en": ["print statements", "a debugger", "reading the logs", "explaining it to the cat"], "es": ["poner prints", "usar el depurador", "leer los logs", "contárselo al gato"] },
+      "credit": { "author": "outdraw", "license": "Original drawing", "url": "" }
+    }
+  ]
+}

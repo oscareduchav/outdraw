@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <rect width="800" height="800" fill="#e6e4dd"/>
+  <rect x="28" y="40" width="744" height="296" rx="28" fill="#52524c"/>
+  <g fill="#f8f7f4" stroke="#1d1d1b" stroke-width="8">
+    <rect x="60" y="72" width="316" height="168" rx="24"/>
+    <rect x="424" y="72" width="316" height="168" rx="24"/>
+  </g>
+  <g fill="#1d1d1b">
+    <rect x="178" y="262" width="80" height="44" rx="22"/>
+    <rect x="542" y="262" width="80" height="44" rx="22"/>
+  </g>
+  <g fill="#f8f7f4" stroke="#1d1d1b" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M400 396c112 0 178 80 172 188-6 96-76 160-172 160s-166-64-172-160c-6-108 60-188 172-188z"/>
+    <path d="M120 800c24-70 90-96 160-90M680 800c-24-70-90-96-160-90" fill="none"/>
+    <path d="M300 520l70 22M500 520l-70 22" fill="none"/>
+    <circle cx="338" cy="578" r="16" fill="#1d1d1b"/>
+    <circle cx="462" cy="578" r="16" fill="#1d1d1b"/>
+    <path d="M340 668c24-18 44 14 62-2s38-16 58 4" fill="none"/>
+    <!-- sweat -->
+    <path d="M604 440c18 28 30 46 30 62a30 30 0 1 1-60 0c0-16 12-34 30-62z" fill="#ffffff"/>
+    <path d="M190 486c14 22 22 34 22 46a22 22 0 1 1-44 0c0-12 8-24 22-46z" fill="#ffffff"/>
+    <path d="M640 566c10 16 16 26 16 34a16 16 0 1 1-32 0c0-8 6-18 16-34z" fill="#ffffff"/>
+  </g>
+</svg>

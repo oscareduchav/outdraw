@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+  <rect width="800" height="800" fill="#e6e4dd"/>
+  <rect x="400" width="400" height="800" fill="#ffffff"/>
+  <rect y="398" width="800" height="4" fill="#1d1d1b"/>
+  <rect x="398" width="4" height="800" fill="#1d1d1b"/>
+  <g fill="none" stroke="#1d1d1b" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <!-- no: eyes shut, head turned, flat palm -->
+    <path d="M118 92c66-22 138 14 148 86 11 82-38 148-108 146-68-2-112-62-108-130 3-48 27-88 68-102z" fill="#f8f7f4"/>
+    <path d="M110 178c12 10 28 10 40 0M190 174c12 10 28 10 40 0"/>
+    <path d="M146 262c22-14 48-14 68-2"/>
+    <path d="M300 366v-92c0-18 28-18 28 0v-46c0-18 28-18 28 0v46m0-30c0-18 28-18 28 0v72c0 22-10 40-24 50" fill="#f8f7f4"/>
+    <!-- yes: open eyes, smile, pointing across -->
+    <path d="M122 492c68-26 146 10 152 88 6 80-40 142-110 142-72 0-118-60-112-132 4-48 30-84 70-98z" fill="#f8f7f4"/>
+    <path d="M122 578c10-12 28-12 38 0M200 578c10-12 28-12 38 0"/>
+    <path d="M128 640c24 34 82 34 106 0"/>
+    <path d="M262 726h72c0-10 6-16 16-16h30c16 0 16 26 0 26h-30c20 0 18 24 0 24h-4c14 4 10 24-6 24h-54c-14 0-24-6-24-18z" fill="#f8f7f4"/>
+  </g>
+</svg>
