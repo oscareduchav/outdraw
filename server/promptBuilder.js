@@ -6,6 +6,9 @@ import { ICON_NAMES } from '../src/lib/openui/icon-names.js'
  * (mode, packs, layout, cadence, depth, harness), without importing .vue files.
  */
 
+/** The model must see the whole board it is rewriting, or it drops what it cannot see. */
+const MAX_BOARD_CHARS = 8000
+
 const PACK_SPECS = {
   elastic: `
 - Board(blocks: Block[]): root container (1-4 compact visual blocks, never walls of text).
@@ -108,7 +111,7 @@ export function buildSystemPrompt({
     : ''
 
   const continuationPrompt = currentCode?.trim()
-    ? `\n## Active board state (CONTINUOUS SPEECH MODE)\nThe user already has this board visible on screen:\n\`\`\`openui\n${currentCode.trim().slice(0, 2600)}\n\`\`\`\nRules while continuing:\n- Stay on the SAME board by default: enrich, refine, add nodes/steps or merge the latest spoken point cleanly into one coherent \`root = Board([...])\` (keep max 3-4 blocks so it stays scannable).\n- ONLY if the speaker clearly moves to a brand new, unrelated topic, put \`// @new-scene\` on the very first line before \`root = Board([...])\`.\n`
+    ? `\n## Active board state (CONTINUOUS SPEECH MODE)\nThe user already has this board visible on screen:\n\`\`\`openui\n${currentCode.trim().slice(0, MAX_BOARD_CHARS)}\n\`\`\`\nRules while continuing:\n- Stay on the SAME board by default: enrich, refine, add nodes/steps or merge the latest spoken point cleanly into one coherent \`root = Board([...])\` (keep max 3-4 blocks so it stays scannable).\n- ONLY if the speaker clearly moves to a brand new, unrelated topic, put \`// @new-scene\` on the very first line before \`root = Board([...])\`.\n`
     : ''
 
   return `You are Outdraw, a live visual OpenUI board engine that responds ONLY in valid OpenUI Lang (root = Board(...)) without markdown fences or prose outside OpenUI statements.

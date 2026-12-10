@@ -13,6 +13,8 @@ import { normalizePackIds } from './lib/harnesses/presets.js'
 import { createSpeechBuffer, requestGate } from './lib/gate/speechBuffer.js'
 import { createCueScheduler } from './lib/gate/teacherCues.js'
 import { createDecisionLog } from './lib/gate/decisionLog.js'
+import { createBoardSession } from './lib/board/session.js'
+import { loadBoardCompiler } from './lib/openui/load.js'
 
 const mode = ref('visualizer')
 const packs = ref(['elastic'])
@@ -31,7 +33,7 @@ const marginOpen = ref(false)
 const chromePinned = ref(false)
 const micActive = ref(false)
 const micLevel = ref(0)
-const micError = ref('')
+const notice = ref('')
 const caption = ref('')
 const streaming = ref(false)
 const forceNewScene = ref(false)
@@ -42,9 +44,9 @@ const whisperCue = ref(null)
 let micSession = null
 let micBusy = false
 let demoIndex = 0
-let sceneSeq = 0
+let clearedCount = 0
 let captionTimer = null
-let errorTimer = null
+let noticeTimer = null
 let whisperTimer = null
 let discordRetryTimer = null
 // What the gate needs to know about the scene on screen.
@@ -54,13 +56,38 @@ let boardUpdatedAt = 0
 const cueScheduler = createCueScheduler()
 const decisionLog = createDecisionLog()
 
+const NOTICES = {
+  kept: 'No he podido actualizar la pizarra. Se queda como estaba y lo reintento con la siguiente frase.',
+  dropped: 'No he podido dibujar eso. Lo reintento con la siguiente frase.',
+  partial: 'La respuesta llegó incompleta.',
+  fallback: 'El modelo no responde. Esto es una versión local.',
+}
+
+/** One turn at a time, and the board only changes for something that renders. */
+const board = createBoardSession({
+  getScenes: () => scenes.value,
+  setScenes: (next) => (scenes.value = next),
+  getSettings: () => ({
+    mode: mode.value,
+    packs: [...packs.value],
+    layout: layout.value,
+    cadence: cadence.value,
+    depth: depth.value,
+    harness: harness.value,
+  }),
+  loadCompiler: loadBoardCompiler,
+  onBusyChange: (busy) => (streaming.value = busy),
+  onNotice: (kind) => showNotice(NOTICES[kind]),
+  onSceneOpened: (text) => trackScene(text, true),
+})
+
 /** Voice (mic or Discord) goes through the gate; typed text is an explicit request. */
 const speech = createSpeechBuffer({
   evaluate: requestGate,
   getContext: () => ({
     cadence: cadence.value,
     sceneText: sceneSpeech,
-    hasScene: scenes.value.length > 0,
+    hasScene: scenes.value.length > 0 || streaming.value,
     msSinceUpdate: boardUpdatedAt ? Date.now() - boardUpdatedAt : Infinity,
     msSinceScene: sceneOpenedAt ? Date.now() - sceneOpenedAt : Infinity,
   }),
@@ -68,7 +95,8 @@ const speech = createSpeechBuffer({
     gateDecision.value = decision
     loggedDecisions.value = decisionLog.add(decision, signals)
   },
-  onAction: (action, text, { attributed }) => processSpokenTurn(text, { newScene: action === 'NEW_SCENE', attributed }),
+  onAction: (action, text, { attributed }) =>
+    submitTurn(text, { newScene: action === 'NEW_SCENE', attributed, voice: true }),
 })
 
 let activity = null
@@ -138,116 +166,23 @@ function showCaption(text) {
   captionTimer = setTimeout(() => (caption.value = ''), 5000)
 }
 
-function showError(text) {
-  micError.value = text
-  clearTimeout(errorTimer)
-  errorTimer = setTimeout(() => (micError.value = ''), 8000)
+function showNotice(text) {
+  notice.value = text
+  clearTimeout(noticeTimer)
+  noticeTimer = setTimeout(() => (notice.value = ''), 7000)
 }
 
-async function processSpokenTurn(text, { newScene = false, attributed = '' } = {}) {
+function submitTurn(text, { newScene = false, attributed = '', voice = false } = {}) {
   const clean = String(text || '').trim()
   if (!clean) return
 
   transcript.value = [...transcript.value, attributed || clean]
-  const currentPacks = [...packs.value]
-  const currentMode = mode.value
-  const activeScene = scenes.value[scenes.value.length - 1] || null
-  const shouldStartFresh = newScene || forceNewScene.value || !activeScene
+  const hasScene = scenes.value.length > 0 || streaming.value
+  const startsScene = newScene || forceNewScene.value || !hasScene
   forceNewScene.value = false
-  trackScene(clean, shouldStartFresh)
-  whisper(clean, shouldStartFresh && activeScene ? 'NEW_SCENE' : 'EVOLVE')
-
-  let targetId
-  let previousCode = ''
-  let bufferedCode = ''
-
-  if (shouldStartFresh) {
-    targetId = `scene_${++sceneSeq}`
-    scenes.value = [
-      ...scenes.value,
-      { id: targetId, prompt: clean, packs: currentPacks, mode: currentMode, code: '', streaming: true },
-    ]
-  } else {
-    targetId = activeScene.id
-    previousCode = activeScene.code || ''
-    updateScene(targetId, { streaming: true, prompt: clean })
-  }
-
-  streaming.value = true
-
-  try {
-    const res = await fetch('/api/board/stream', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        text: clean,
-        attributed,
-        history: transcript.value.slice(-6),
-        currentCode: shouldStartFresh ? '' : previousCode,
-        mode: currentMode,
-        packs: currentPacks,
-        layout: layout.value,
-        cadence: cadence.value,
-        depth: depth.value,
-        harness: harness.value,
-      }),
-    })
-
-    if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`)
-
-    const reader = res.body.getReader()
-    const decoder = new TextDecoder()
-    let buf = ''
-
-    while (true) {
-      const { value, done } = await reader.read()
-      if (done) break
-      buf += decoder.decode(value, { stream: true })
-      const chunks = buf.split('\n\n')
-      buf = chunks.pop() || ''
-
-      for (const chunk of chunks) {
-        const lines = chunk.split('\n')
-        const evt = lines.find((l) => l.startsWith('event:'))?.slice(6).trim()
-        const dataLine = lines.find((l) => l.startsWith('data:'))?.slice(5).trim()
-        if (!dataLine) continue
-        try {
-          const payload = JSON.parse(dataLine)
-          if (evt === 'delta' && payload.text) {
-            bufferedCode += payload.text
-            if (shouldStartFresh) {
-              const cleaned = bufferedCode.replace(/^\/\/\s*@new-scene[^\n]*\n?/i, '')
-              updateScene(targetId, { code: cleaned })
-            }
-          } else if (evt === 'done' && payload.code) {
-            if (!shouldStartFresh && payload.newScene) {
-              trackScene(clean, true)
-              updateScene(targetId, { streaming: false })
-              const nextId = `scene_${++sceneSeq}`
-              scenes.value = [
-                ...scenes.value,
-                { id: nextId, prompt: clean, packs: currentPacks, mode: currentMode, code: payload.code, streaming: false },
-              ]
-            } else {
-              updateScene(targetId, { code: payload.code, packs: currentPacks, mode: currentMode, streaming: false })
-            }
-          }
-        } catch {
-          // Ignore partial chunks.
-        }
-      }
-    }
-  } catch (err) {
-    showError(`No pude conectar con la pizarra (${err?.message || 'error'}).`)
-    if (shouldStartFresh) scenes.value = scenes.value.filter((s) => s.id !== targetId)
-  } finally {
-    updateScene(targetId, { streaming: false })
-    streaming.value = false
-  }
-}
-
-function updateScene(id, patch) {
-  scenes.value = scenes.value.map((s) => (s.id === id ? { ...s, ...patch } : s))
+  trackScene(clean, startsScene)
+  whisper(clean, startsScene && hasScene ? 'NEW_SCENE' : 'EVOLVE')
+  board.submit({ text: clean, attributed, newScene: startsScene, voice, history: transcript.value.slice(-6) })
 }
 
 function submitDraft() {
@@ -256,7 +191,7 @@ function submitDraft() {
   inputDraft.value = ''
   draftEl.value?.blur()
   chromePinned.value = false
-  processSpokenTurn(text)
+  submitTurn(text)
 }
 
 function onVoice(text, meta) {
@@ -265,25 +200,26 @@ function onVoice(text, meta) {
   speech.push(text, meta)
 }
 
-/** Closing the mic should not swallow the sentence the gate was still waiting on. */
-function flushSpeech() {
-  const pending = speech.pending()
-  speech.reset()
-  if (pending.split(/\s+/).length >= 3) processSpokenTurn(pending)
+/** Closing the mic should not swallow the sentence that is still being transcribed or judged. */
+async function stopMic() {
+  const session = micSession
+  const clearedBefore = clearedCount
+  micActive.value = false
+  micLevel.value = 0
+  caption.value = ''
+  await session?.stop()
+  interim.value = ''
+  if (clearedBefore === clearedCount) speech.flush()
+  else speech.reset()
 }
 
 async function toggleMic() {
   if (micBusy) return
   micBusy = true
   try {
-    micError.value = ''
+    notice.value = ''
     if (micActive.value) {
-      micSession?.stop()
-      flushSpeech()
-      micActive.value = false
-      micLevel.value = 0
-      interim.value = ''
-      caption.value = ''
+      stopMic()
       return
     }
 
@@ -293,8 +229,10 @@ async function toggleMic() {
       onInterim: (txt) => (interim.value = txt),
       onFinal: onVoice,
       onSpeech: () => speech.speaking(),
-      onError: (err) => {
-        showError(`Micro: ${err || 'error de micrófono'}`)
+      onError: (err, { fatal = true } = {}) => {
+        showNotice(`Micro: ${err || 'error de micrófono'}`)
+        // One failed transcription does not close the mic.
+        if (!fatal) return
         micActive.value = false
         micLevel.value = 0
       },
@@ -313,16 +251,18 @@ function runDemo() {
   const stream = DEMO_STREAMS[harness.value === 'discord' ? 'discord' : harness.value === 'pitch' ? 'pitch' : 'class']
   const line = stream.lines[demoIndex % stream.lines.length]
   demoIndex++
-  processSpokenTurn(line)
+  submitTurn(line)
 }
 
 function clearBoard() {
+  clearedCount++
+  board.clear()
   scenes.value = []
   transcript.value = []
   cues.value = []
   interim.value = ''
   caption.value = ''
-  micError.value = ''
+  notice.value = ''
   speech.reset()
   cueScheduler.reset()
   whisperCue.value = null
@@ -365,10 +305,11 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   clearTimeout(captionTimer)
-  clearTimeout(errorTimer)
+  clearTimeout(noticeTimer)
   clearTimeout(whisperTimer)
   clearTimeout(discordRetryTimer)
   speech.reset()
+  board.clear()
   closeVoiceFeed?.()
   micSession?.stop()
 })
@@ -441,9 +382,9 @@ onBeforeUnmount(() => {
       aria-label="Generando"
     />
 
-    <!-- Live captions: only while voice is coming in (or to say why it is not). -->
+    <!-- Live captions while voice is coming in, and short notices when something did not work. -->
     <div
-      v-if="micActive || micError || (harness === 'discord' && caption)"
+      v-if="micActive || notice || (harness === 'discord' && caption)"
       class="pointer-events-none fixed inset-x-0 bottom-4 z-20 flex justify-center px-6"
       data-captions
     >
@@ -456,7 +397,7 @@ onBeforeUnmount(() => {
             :style="{ height: `${Math.max(25, Math.min(100, micLevel * 100 * (0.5 + bar * 0.3)))}%` }"
           />
         </span>
-        <span v-if="micError" class="text-fg">{{ micError }}</span>
+        <span v-if="notice" data-notice>{{ notice }}</span>
         <span v-else-if="interim" class="italic">{{ interim }}</span>
         <span v-else-if="caption" class="line-clamp-2">{{ caption }}</span>
       </p>

@@ -26,7 +26,12 @@ function sendSse(res, event, payload) {
   res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`)
 }
 
-export function createApp({ gate = createGate(), voiceFeed = createVoiceFeed(), isInCall = () => false } = {}) {
+export function createApp({
+  gate = createGate(),
+  voiceFeed = createVoiceFeed(),
+  isInCall = () => false,
+  llmIdleTimeoutMs = 25000,
+} = {}) {
   const app = express()
   app.use(express.json({ limit: '1mb' }))
 
@@ -190,9 +195,27 @@ export function createApp({ gate = createGate(), voiceFeed = createVoiceFeed(), 
       .filter(Boolean)
       .join('\n')
 
+    // A model that goes quiet would hold up every turn behind this one.
+    const llm = new AbortController()
+    res.on('close', () => llm.abort())
+    let idle
+    const arm = () => {
+      clearTimeout(idle)
+      idle = setTimeout(() => llm.abort(new Error('llm-timeout')), llmIdleTimeoutMs)
+    }
+    // While evolving, the browser already has a good board: report the failure instead of
+    // painting the local generator over it.
+    const fail = (error, source) => {
+      if (String(currentCode).trim()) sendSse(res, 'error', { error })
+      else sendSse(res, 'done', { source, error, code: fallback(), newScene: false })
+      res.end()
+    }
+
     try {
+      arm()
       const upstream = await fetch(`${baseUrl}/chat/completions`, {
         method: 'POST',
+        signal: llm.signal,
         headers: {
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
@@ -208,12 +231,7 @@ export function createApp({ gate = createGate(), voiceFeed = createVoiceFeed(), 
         }),
       })
 
-      if (!upstream.ok || !upstream.body) {
-        const code = fallback()
-        sendSse(res, 'delta', { text: code })
-        sendSse(res, 'done', { source: 'upstream-fallback', status: upstream.status, code })
-        return res.end()
-      }
+      if (!upstream.ok || !upstream.body) return fail(`llm-http-${upstream.status}`, 'upstream-fallback')
 
       const reader = upstream.body.getReader()
       const decoder = new TextDecoder()
@@ -223,8 +241,9 @@ export function createApp({ gate = createGate(), voiceFeed = createVoiceFeed(), 
       while (true) {
         const { value, done } = await reader.read()
         if (done) break
+        arm()
         buf += decoder.decode(value, { stream: true })
-        const parts = buf.split('\n\n')
+        const parts = buf.split(/\r?\n\r?\n/)
         buf = parts.pop() || ''
 
         for (const part of parts) {
@@ -249,14 +268,14 @@ export function createApp({ gate = createGate(), voiceFeed = createVoiceFeed(), 
       const trimmed = full.trim()
       const newScene = /^\/\/\s*@new-scene\b/i.test(trimmed)
       const cleanCode = trimmed.replace(/^\/\/\s*@new-scene[^\n]*\n?/i, '').trim()
+      if (!cleanCode) return fail('llm-empty', 'upstream-fallback')
 
       sendSse(res, 'done', { source: 'llm', code: cleanCode, newScene })
       res.end()
     } catch (err) {
-      const code = fallback()
-      sendSse(res, 'delta', { text: code })
-      sendSse(res, 'done', { source: 'error-fallback', error: err?.message || 'stream-error', code, newScene: false })
-      res.end()
+      fail(err?.message || 'stream-error', 'error-fallback')
+    } finally {
+      clearTimeout(idle)
     }
   })
 
