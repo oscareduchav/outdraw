@@ -142,19 +142,26 @@ export function buildGraphSkeletons(nodes = [], edges = [], direction = 'LR') {
   return skeletons
 }
 
+// About 24 Excalifont characters of 15px fit on a line of a 240px note.
+const noteHeight = (text) => Math.max(98, Math.ceil(String(text).length / 24) * 20 + 38)
+
 export function buildNoteSkeletons(points = []) {
   const list = (Array.isArray(points) ? points : []).filter(Boolean)
   const cols = Math.min(2, Math.max(1, list.length))
+  let y = 0
   return list.map((text, idx) => {
     const col = idx % cols
-    const row = Math.floor(idx / cols)
+    // Every note in a row takes the tallest height, so long ones never overlap the next row.
+    const height = Math.max(...list.slice(idx - col, idx - col + cols).map(noteHeight))
+    const top = y
+    if (col === cols - 1) y += height + 26
     return {
       id: `note_${idx}`,
       type: 'rectangle',
       x: col * 270,
-      y: row * 124,
+      y: top,
       width: 240,
-      height: 98,
+      height,
       roundness: { type: 3 },
       strokeWidth: 2,
       roughness: 1,
@@ -176,7 +183,18 @@ export async function mountExcalidraw(container, initialOptions) {
 
   let current = { ...initialOptions }
 
+  // Excalidraw sizes boxes by measuring text when elements are created. If its handwriting font
+  // has not arrived yet it measures the narrower fallback and the real glyphs overflow.
+  async function loadSketchFont(text) {
+    try {
+      await document.fonts.load('15px Excalifont', text)
+    } catch {
+      // Worst case the labels are measured with the fallback font.
+    }
+  }
+
   async function resolveElements(opts) {
+    await loadSketchFont([opts.mermaid, ...(opts.skeletons || []).map((s) => s.label?.text)].join(' '))
     if (opts.mermaid && typeof opts.mermaid === 'string' && opts.mermaid.trim()) {
       try {
         const parsed = await sdk.parseMermaidToExcalidraw(opts.mermaid)
@@ -246,7 +264,9 @@ export async function mountExcalidraw(container, initialOptions) {
             const firstAttach = apiRef !== api
             apiRef = api
             if (firstAttach) {
-              setTimeout(() => fitViewport(api.getSceneElements()), 40)
+              // The model may have streamed more while Excalidraw was starting up, and those
+              // updates had no API to land on. Apply whatever is current now.
+              setTimeout(applyScene, 40)
             }
           },
         },

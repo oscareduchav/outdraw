@@ -40,9 +40,15 @@ function buildPayload() {
   }
 }
 
+let unmounted = false
+
 onMounted(async () => {
   if (!container.value) return
-  bridge = await mountExcalidraw(container.value, buildPayload())
+  const mounted = await mountExcalidraw(container.value, buildPayload())
+  if (unmounted) return mounted.destroy()
+  bridge = mounted
+  // Props can change while the SDK loads; the watcher had no bridge to tell.
+  bridge.update(buildPayload())
 })
 
 watch([() => props.mermaid, skeletons, isDark, editable], () => {
@@ -50,6 +56,7 @@ watch([() => props.mermaid, skeletons, isDark, editable], () => {
 })
 
 onBeforeUnmount(() => {
+  unmounted = true
   bridge?.destroy()
   bridge = null
 })

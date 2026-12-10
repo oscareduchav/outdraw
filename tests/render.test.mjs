@@ -72,3 +72,12 @@ l = DmThreadCard([{from: "a", text: "dm-visible"}, {from: "b", text: "reply"}])`
     ],
   )
 })
+
+test('long Excalidraw notes grow their row instead of overlapping the next one', async () => {
+  const { buildNoteSkeletons } = await vite.ssrLoadModule('/src/lib/excalidraw/mountExcalidraw.js')
+  const long = 'a sentence as long as the ones a real model writes into a sticky note, then a bit more'
+  const notes = buildNoteSkeletons([long, 'short', 'next row', 'also next row'])
+  assert.ok(notes[0].height > 98)
+  assert.equal(notes[1].height, notes[0].height, 'a row shares its tallest height')
+  assert.ok(notes[2].y >= notes[0].y + notes[0].height, 'rows do not overlap')
+})
