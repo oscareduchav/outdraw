@@ -52,7 +52,7 @@ const FORMATS = {
       : `AlignmentMatrix("where your fix lands", ["fast", "slow"], ["works", "doesn't"], [{label: "the dream", items: ["never observed"]}, {label: "normal", items: ["works, tomorrow"]}, {label: "the demo", items: ["fails instantly"]}, {label: "legacy", items: ["fails calmly"]}])`,
   ],
   iceberg: ({ lang, text }) => {
-    const k = keywords(text).slice(0, 3)
+    const k = topicWords(text).slice(0, 3)
     const top = k.length ? k : [lang === 'es' ? 'la idea' : 'the idea']
     return [
       lang === 'es'
@@ -61,7 +61,7 @@ const FORMATS = {
     ]
   },
   receipt: ({ lang, text }) => {
-    const k = keywords(text).slice(0, 3)
+    const k = topicWords(text).slice(0, 3)
     const items = (k.length ? k : [lang === 'es' ? 'la charla' : 'the talk']).map((label, i) => ({ label, value: `x${i + 1}` }))
     return [
       lang === 'es'
@@ -70,7 +70,7 @@ const FORMATS = {
     ]
   },
   starter: ({ lang, text }) => {
-    const k = keywords(text).slice(0, 2)
+    const k = topicWords(text).slice(0, 2)
     const first = k[0] || (lang === 'es' ? 'este tema' : 'this topic')
     return [
       lang === 'es'
@@ -89,6 +89,17 @@ const FORMATS = {
       ? `VibeCheck("de cara al examen", 31, "se está negociando", "perdidos", "con apuntes")`
       : `VibeCheck("exam readiness", 31, "in negotiations", "lost", "has notes")`,
   ],
+}
+
+// Words from the request itself ("give me a recap of...") are not what the talk was about.
+const REQUEST_WORDS = new Set(
+  'give recap summary summarize covered cover show make put let look talk typical student about under hood resumen hazme haz resume llevamos vamos ver pon ponlo ensena dime tipico estudiante dentro'.split(' '),
+)
+// keywords() is accent-folded for matching; give the words back the way they were said.
+function topicWords(text) {
+  const wanted = new Set(keywords(text).filter((w) => !REQUEST_WORDS.has(w)))
+  const said = String(text).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []
+  return [...new Set(said.filter((w) => wanted.has(fold(w))))]
 }
 
 function quoteSafe(text, max) {

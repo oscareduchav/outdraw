@@ -19,9 +19,10 @@ const grid = computed(() =>
   <section class="not-prose">
     <h3 v-if="title" class="mb-3 text-xl font-semibold tracking-tight text-fg">{{ title }}</h3>
     <div class="grid grid-cols-[1.5rem_1fr] gap-x-2">
-      <div class="flex flex-col items-center justify-between py-1 text-xs text-fg-muted [writing-mode:vertical-rl] rotate-180">
-        <span>{{ yAxis[0] }}</span>
+      <!-- Rotated 180°, so the DOM order is bottom label first. -->
+      <div class="flex items-center justify-around text-xs text-fg-muted [writing-mode:vertical-rl] rotate-180">
         <span>{{ yAxis[1] }}</span>
+        <span>{{ yAxis[0] }}</span>
       </div>
       <div class="grid gap-0.5 overflow-hidden rounded-[var(--radius-lg)]" :style="{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }">
         <div v-for="(cell, i) in grid" :key="i" class="flex min-h-28 flex-col gap-1.5 bg-bg-muted p-3">
@@ -32,7 +33,7 @@ const grid = computed(() =>
         </div>
       </div>
       <span />
-      <div class="mt-1.5 flex justify-between text-xs text-fg-muted">
+      <div class="mt-1.5 flex justify-around text-xs text-fg-muted">
         <span>{{ xAxis[0] }}</span>
         <span>{{ xAxis[1] }}</span>
       </div>

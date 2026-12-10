@@ -9,14 +9,15 @@ const props = defineProps({
 // The surface is visible; deeper layers stay blurred until someone dives.
 const depth = ref(1)
 
+// Fixed warm neutrals rather than theme tokens: deeper has to look darker in dark mode too.
 const rows = computed(() =>
   props.layers.map((layer, i) => {
-    const mix = Math.round(4 + (i / Math.max(1, props.layers.length - 1)) * 82)
+    const mix = Math.round(2 + (i / Math.max(1, props.layers.length - 1)) * 92)
     return {
       ...layer,
       style: {
-        background: `color-mix(in oklab, var(--color-fg) ${mix}%, var(--color-bg))`,
-        color: mix > 45 ? 'var(--color-bg)' : 'var(--color-fg)',
+        background: `color-mix(in oklab, #131311 ${mix}%, #e6e4dd)`,
+        color: mix > 45 ? '#f5f4f0' : '#1d1d1b',
       },
     }
   }),
@@ -32,7 +33,7 @@ const rows = computed(() =>
         :key="i"
         type="button"
         class="block w-full px-4 py-4 text-left transition"
-        :class="i === 0 ? 'border-b-2 border-dashed border-fg-faint' : ''"
+        :class="i === 0 ? 'border-b-2 border-dashed border-[#8e8e85]' : ''"
         :style="row.style"
         :aria-expanded="i < depth"
         @click="depth = Math.max(depth, i + 1)"

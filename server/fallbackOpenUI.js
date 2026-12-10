@@ -4,7 +4,7 @@
  * mode (visualizer vs teacher), depth, and the spoken topic, in Spanish or English.
  */
 import { genzBlocks } from './fallbackGenz.js'
-import { detectLang } from './text.js'
+import { detectLang, looksUnfinished } from './text.js'
 
 function esc(str = '') {
   return String(str).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n+/g, ' ').trim()
@@ -13,6 +13,8 @@ function esc(str = '') {
 function shortTopic(text = '', lang = 'es') {
   const clean = String(text).replace(/[¿?¡!.,;:"]+/g, ' ').trim()
   const words = clean.split(/\s+/).filter(Boolean).slice(0, 7)
+  // A title cut at "...un agente de" reads broken, so drop trailing connectors.
+  while (words.length > 2 && looksUnfinished(words.join(' '))) words.pop()
   return words.length ? words.join(' ') : lang === 'es' ? 'Idea en directo' : 'Live idea'
 }
 
