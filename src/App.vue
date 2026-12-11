@@ -7,7 +7,8 @@ import SceneCentered from './components/SceneCentered.vue'
 import SceneCanvas from './components/SceneCanvas.vue'
 import SceneRenderer from './components/SceneRenderer.vue'
 import TeacherMargin from './components/TeacherMargin.vue'
-import { DEMO_STREAMS, createMicSession } from './lib/harnesses/audioHarness.js'
+import { DEMO_STREAMS, createCallSession, createMicSession } from './lib/harnesses/audioHarness.js'
+import { captureCallAudio } from './lib/harnesses/callAudio.js'
 import { connectDiscordActivity, isInsideDiscordActivity, subscribeVoiceFeed } from './lib/harnesses/discordHarness.js'
 import { normalizePackIds } from './lib/harnesses/presets.js'
 import { createSpeechBuffer, requestGate } from './lib/gate/speechBuffer.js'
@@ -211,8 +212,8 @@ async function syncVoiceFeed(retries = 0) {
   })
 }
 
-watch(harness, async (next) => {
-  if (next === 'discord' && micActive.value) {
+watch(harness, async () => {
+  if (micActive.value) {
     await stopMic()
     speech.reset()
   }
@@ -303,6 +304,7 @@ async function toggleMic() {
   if (harness.value === 'discord') return
   if (micBusy) return
   micBusy = true
+  let capture = null
   try {
     notice.value = ''
     if (micActive.value) {
@@ -310,7 +312,20 @@ async function toggleMic() {
       return
     }
 
-    micSession = await createMicSession({
+    const isCall = harness.value === 'call'
+    let ended = false
+    capture = isCall ? await captureCallAudio({ onEnded: () => {
+      ended = true
+      if (micActive.value) {
+        micBusy = true
+        stopMic().finally(() => { micBusy = false })
+      }
+    } }) : null
+    if (isCall && (ended || harness.value !== 'call')) {
+      capture.close()
+      return
+    }
+    const options = {
       lang: 'es-ES',
       onLevel: (lvl) => (micLevel.value = lvl),
       onInterim: (txt) => (interim.value = txt),
@@ -327,15 +342,23 @@ async function toggleMic() {
         micActive.value = on
         if (!on) micLevel.value = 0
       },
-    })
+    }
+    micSession = isCall ? await createCallSession(capture, options) : await createMicSession(options)
+    if (isCall && (ended || harness.value !== 'call')) {
+      capture.close()
+      return
+    }
     await micSession?.start()
+  } catch (error) {
+    capture?.close()
+    showNotice(error?.name === 'NotAllowedError' ? 'No se ha compartido el audio de la llamada.' : error?.message || 'No se ha podido abrir el audio.')
   } finally {
     micBusy = false
   }
 }
 
 function runDemo() {
-  const stream = DEMO_STREAMS[harness.value === 'discord' ? 'discord' : harness.value === 'pitch' ? 'pitch' : 'class']
+  const stream = DEMO_STREAMS[harness.value === 'discord' || harness.value === 'call' ? 'discord' : harness.value === 'pitch' ? 'pitch' : 'class']
   const line = stream.lines[demoIndex % stream.lines.length]
   demoIndex++
   submitTurn(line)
@@ -431,6 +454,7 @@ onBeforeUnmount(() => {
       <div v-if="!scenes.length" class="flex min-h-dvh flex-col items-center justify-center gap-3 px-6 text-center" data-empty>
         <h1 class="text-3xl font-semibold tracking-tight text-fg-faint">outdraw</h1>
         <p v-if="harness === 'discord'" class="text-xs text-fg-faint">Esperando la conversación…</p>
+        <p v-else-if="harness === 'call'" class="text-xs text-fg-faint"><kbd>M</kbd> escuchar la llamada · <kbd>H</kbd> controles</p>
         <p v-else class="text-xs text-fg-faint"><kbd>/</kbd> escribir · <kbd>M</kbd> micro · <kbd>H</kbd> controles</p>
       </div>
       <component :is="activeLayoutComponent" v-else :scenes="scenes">

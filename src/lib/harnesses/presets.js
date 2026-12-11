@@ -57,6 +57,7 @@ export const DEPTHS = [
 
 export const HARNESSES = [
   { id: 'mic', label: 'Micro / Clase', hint: 'Voz en directo o guion de clase.' },
+  { id: 'call', label: 'Llamada en navegador', hint: 'Escucha la pestaña de la llamada y tu micro.' },
   { id: 'discord', label: 'Discord', hint: 'Llamada con amigos / Activity / bot de voz.' },
   { id: 'pitch', label: 'Presentación', hint: 'Charla en directo sin diapositivas fijas.' },
 ]
@@ -80,7 +81,7 @@ export function buildContextualGuidance({ mode, packs, cadence, depth, harness }
       : 'Prioritize clarity and visual intuition over jargon; define new ideas in plain words.'
 
   const harnessRule =
-    harness === 'discord'
+    harness === 'discord' || harness === 'call'
       ? 'Context is a live Discord call with friends: keep pacing snappy, social, visually reactive, and never produce walls of text.'
       : harness === 'pitch'
         ? 'Context is a live hackathon presentation: build high-impact hero scenes that explain the argument at a glance behind the speaker.'

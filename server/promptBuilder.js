@@ -100,7 +100,7 @@ export function buildSystemPrompt({
       : 'LAYOUT = CENTERED SCENE: frame one crisp hero scene at a time.'
 
   const harnessPrompt =
-    harness === 'discord'
+    harness === 'discord' || harness === 'call'
       ? 'HARNESS = DISCORD CALL: keep energy punchy and social; lean on visuals, polls or memes when active.'
       : harness === 'pitch'
         ? 'HARNESS = LIVE PITCH: craft bold high-contrast stage visuals that reinforce what the speaker says.'

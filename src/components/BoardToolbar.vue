@@ -96,11 +96,12 @@ function pick(event, name) {
       class="od-tool"
       :class="{ 'od-tool--on': micActive }"
       :aria-pressed="micActive"
-      title="Micrófono (M)"
+      :disabled="harness === 'discord'"
+      :title="harness === 'call' ? 'Escuchar la llamada (M)' : 'Micrófono (M)'"
       @click="emit('toggle-mic')"
     >
       <component :is="micActive ? MicOff : Mic" class="size-3.5" />
-      <span>{{ micActive ? 'Parar' : 'Micro' }}</span>
+      <span>{{ micActive ? 'Parar' : harness === 'call' ? 'Escuchar llamada' : 'Micro' }}</span>
     </button>
     <button type="button" class="od-tool" title="Frase de ejemplo (D)" @click="emit('run-demo')">
       <Play class="size-3.5" />

@@ -47,7 +47,7 @@ function pickRecorderMime() {
   return ''
 }
 
-export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onSpeech, onError, onStateChange, onLevel } = {}) {
+export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onSpeech, onError, onStateChange, onLevel, getStream, releaseStream } = {}) {
   let stopped = false
   let stream = null
   let audioCtx = null
@@ -74,6 +74,7 @@ export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onSpe
     recorder = null
     stream?.getTracks().forEach((t) => t.stop())
     stream = null
+    releaseStream?.()
     audioCtx?.close().catch(() => {})
     audioCtx = null
     onLevel?.(0)
@@ -151,13 +152,14 @@ export function createWhisperMicSession({ lang = 'es', onInterim, onFinal, onSpe
   return {
     async start() {
       if (active) return
-      if (!navigator?.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      if ((!getStream && !navigator?.mediaDevices?.getUserMedia) || typeof MediaRecorder === 'undefined') {
         onError?.('Este navegador no permite grabar audio por micrófono.')
+        releaseStream?.()
         return
       }
       stopped = false
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
+        stream = getStream ? await getStream() : await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         })
       } catch (err) {
@@ -323,4 +325,16 @@ export async function createMicSession(opts = {}) {
     // Fall back cleanly.
   }
   return createBrowserSpeechSession(opts)
+}
+
+/** Call audio cannot use the browser speech recognizer: it only listens to the microphone. */
+export async function createCallSession(capture, opts = {}) {
+  try {
+    const res = await fetch('/api/health')
+    if (!res.ok || !(await res.json()).whisperReady) throw new Error('Inicia Whisper para escuchar la llamada.')
+    return createWhisperMicSession({ ...opts, lang: (opts.lang || 'es').slice(0, 2), getStream: () => capture.stream, releaseStream: capture.close })
+  } catch (error) {
+    capture.close()
+    throw error
+  }
 }

@@ -36,6 +36,7 @@ At rest the screen shows the explanation and nothing else. Controls appear when 
 - **Pick how it draws.** Combine **Elastic** (diagrams, charts, steps), **Excalidraw** (editable sketches) and **Gen-Z** (memes, receipts, tier lists, icebergs, bingo, DM threads and more).
 - **Drop a meme that fits.** 19 local templates from public domain art, CC0 photos and original drawings, with anchored text boxes and upvote, meh and downvote reactions.
 - **Teach with a whisper.** In `Profe` mode, short private cues suggest a check-in question or a pause, spaced by the `Asiduidad` setting.
+- **Follow a browser call.** One person can capture a call tab and their microphone, then share the board on screen. Audio capture depends on the browser and has not been tested with a real call yet ([setup](docs/discord.md)).
 - **Run it in Discord.** Participants share one voice-driven board, fed by a companion bot ([setup and test status](docs/discord.md)).
 - **Train your own gate.** Export the app's decisions, correct them and fine-tune a model with the [Colab notebook](ml/train_gate_colab.ipynb).
 
@@ -53,6 +54,7 @@ npm run dev
 Open `http://localhost:5173`. The API listens on `127.0.0.1:3001`.
 
 For voice, outdraw uses a Whisper server at `WHISPER_URL` (not included in this repo) that answers `GET /health` and `POST /transcribe?lang=es` with `{"text": "..."}`. Without one, the mic falls back to the browser's `SpeechRecognition`.
+The browser-call mode requires Whisper and a browser that can share the selected tab's audio.
 
 Without the downloaded models everything still works: the gate uses its text rules and memes are matched by keywords.
 

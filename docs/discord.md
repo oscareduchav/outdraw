@@ -1,5 +1,19 @@
 # Discord: Activity and Voice Bot
 
+## Browser call and screen share
+
+One person can run outdraw and share its window in a call. With Whisper running, open the call
+in a browser tab, select **Llamada en navegador** in outdraw and press **Escuchar llamada**.
+Choose the call tab and enable audio sharing in the browser picker. Outdraw mixes that audio with
+the host's microphone for transcription; it does not transmit the captured screen or play the
+audio back. The other participants only need to watch the shared outdraw window.
+
+The browser and operating system decide which audio sources can be shared. If the picker does
+not provide an audio track, outdraw stops the capture and reports it. This path has automated
+capture tests but has not yet been checked in a real call.
+
+## Discord bot and Activity
+
 outdraw is the same web app in a browser tab and inside a Discord Activity. Discord blocks microphone access inside Activities, so call audio comes from a companion bot that sits in the voice channel.
 
 ```
