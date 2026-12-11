@@ -15,7 +15,7 @@
 <p align="center">
   <a href="docs/packs.md"><img src="https://img.shields.io/badge/Docs-Leer-1d1d1b?style=flat-square&logo=readthedocs&logoColor=white" alt="Documentación"></a>
   <a href="ROADMAP.md"><img src="https://img.shields.io/badge/Roadmap-Estado-1d1d1b?style=flat-square&logo=githubprojects&logoColor=white" alt="Roadmap"></a>
-  <a href="https://www.burnthechat.com"><img src="https://img.shields.io/badge/Burn%20the%20Chat-Track%203-1d1d1b?style=flat-square&logo=fireship&logoColor=white" alt="Burn the Chat, track 3"></a>
+  <a href="https://www.burnthechat.com"><img src="https://img.shields.io/badge/Burn%20the%20Chat-Track%203%20%C2%B7%20Playing%20with%20Fire-ff4d1c?style=flat-square&logo=fireship&logoColor=ffc531&labelColor=140d0a" alt="Burn the Chat, track 3"></a>
 </p>
 
 <p align="center">
