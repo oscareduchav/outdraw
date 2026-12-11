@@ -34,7 +34,12 @@
 
   /* one sentence, pinned, short */
   .said { height:240vh; background:var(--night); color:var(--chalk); }
-  .said .stick { position:sticky; top:0; height:100vh; display:flex; flex-direction:column; justify-content:center; gap:8vh; }
+  .said .stick { position:sticky; top:0; height:100vh; display:flex; flex-direction:column; justify-content:center; gap:6vh; }
+  .said-head { display:flex; justify-content:space-between; align-items:baseline; gap:30px; flex-wrap:wrap; }
+  .said-head h2, .rooms-head h2, .value h2.sec { font-size:clamp(28px, 2.6vw, 40px); letter-spacing:-.035em; font-weight:800; }
+  .steps { list-style:none; padding:0; display:flex; gap:28px; font-size:18px; }
+  .steps li { color:#5e5e57; transition:color .2s; }
+  .steps li.on { color:var(--chalk); text-decoration:underline; text-underline-offset:6px; }
   .said .line { position:relative; font-size:clamp(36px, 5.4vw, 84px); line-height:1.12; letter-spacing:-.04em; font-weight:800; max-width:1150px; }
   .said .line .w { opacity:.1; transition:opacity .15s; }
   .said .line .w.on { opacity:1; }
@@ -47,9 +52,11 @@
   .room { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; gap:3vh;
     padding:0 max(24px, calc((100vw - 1240px)/2)); visibility:hidden; }
   .room.on { visibility:visible; }
-  .room .big { font-size:clamp(64px, 9.5vw, 150px); line-height:.86; letter-spacing:-.065em; font-weight:800;
-    clip-path:inset(0 100% 0 0); transition:clip-path .55s cubic-bezier(.7,0,.2,1); }
-  .room.on .big { clip-path:inset(0 0 0 0); }
+  .room .rt { font-size:clamp(40px, 5vw, 76px); line-height:1; letter-spacing:-.05em; font-weight:800; margin-top:6vh;
+    clip-path:inset(0 100% 0 0); transition:clip-path .5s cubic-bezier(.7,0,.2,1); }
+  .room.on .rt { clip-path:inset(0 0 0 0); }
+  .rooms-head { position:absolute; left:0; right:0; top:4vh; z-index:2; display:flex; justify-content:space-between; align-items:baseline; transition:color .3s; }
+  .rooms-head .count { font-size:18px; color:#a8a89f; }
   .room .scene { position:relative; height:min(56vh, 520px); margin-bottom:7vh; }
   .room .scene svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
   .room .layer { position:absolute; opacity:0; transition:opacity .4s; }
@@ -59,7 +66,7 @@
   .room .sub span { background:#000d; color:#fff; padding:3px 12px; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
   .room .sub span:empty { display:none; }
   .room.dark { background:var(--night); color:var(--chalk); }
-  .rooms .tag { position:absolute; right:max(24px, calc((100vw - 1240px)/2)); top:6vh; z-index:2; font-size:26px; color:var(--faint); mix-blend-mode:difference; }
+  .rooms .tag { position:absolute; right:max(24px, calc((100vw - 1240px)/2)); bottom:4vh; z-index:2; font-size:26px; color:var(--faint); mix-blend-mode:difference; }
 
   .receipt { width:290px; background:#fff; color:var(--ink); padding:22px 22px 26px; font:500 14px/1.7 ui-monospace, monospace; transform:rotate(-2deg); }
   .receipt h4 { font:inherit; text-align:center; margin-bottom:10px; }
@@ -73,7 +80,7 @@
 
   /* the value: forty seconds of words next to one board */
   .value { background:var(--paper2); padding:20vh 0; }
-  .value h2 { font-size:clamp(44px, 6.4vw, 100px); line-height:.92; letter-spacing:-.055em; font-weight:800; margin-bottom:8vh; }
+  .value .lead { font-size:clamp(44px, 6.4vw, 100px); line-height:.92; letter-spacing:-.055em; font-weight:800; margin:3vh 0 8vh; }
   .value .pair { display:grid; grid-template-columns:1fr 1.25fr; gap:4vw; align-items:start; }
   .value .lab { font:600 26px Caveat; color:var(--soft); display:block; margin-bottom:14px; }
   .value .words { font-size:17px; line-height:1.7; color:#8e8e85; }
@@ -120,19 +127,20 @@
   .foot-mark .o-ring { left:-.05em; top:.2em; width:.72em; height:.68em; }
   .o-ring { position:absolute; left:-.11em; top:.25em; width:.86em; height:.82em; overflow:visible; pointer-events:none; }
   @media (max-width:760px) {
+    header nav a:not(.gh-btn) { display:none }
     .room .scene { height:46vh } .value .pair { grid-template-columns:1fr }
     .note { font-size:22px }
   }
   @media (prefers-reduced-motion: reduce) {
     .said, .rooms { height:auto } .said .stick, .rooms .stick { position:static; height:auto }
-    .room { position:static; visibility:visible; min-height:100vh } .room .big { clip-path:none }
+    .room { position:static; visibility:visible; min-height:100vh } .room .rt { clip-path:none }
   }
 </style>
 </head>
 <body>
 
 <div class="wrap" id="top">
-  <header><a class="brand" href="#" aria-label="outdraw"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M35.1 16.8 C41.4 14.3, 52.3 15.4, 59.3 16.8 C66.3 18.2, 72.5 20.5, 77.2 25.0 C81.9 29.6, 85.7 37.7, 87.4 44.1 C89.2 50.6, 90.1 57.6, 87.9 63.9 C85.7 70.1, 79.9 77.5, 74.2 81.7 C68.5 85.9, 61.0 88.7, 53.9 89.0 C46.8 89.4, 37.9 86.8, 31.6 83.7 C25.4 80.7, 19.8 76.5, 16.4 70.6 C13.0 64.8, 10.9 55.5, 11.2 48.7 C11.5 41.9, 13.1 35.3, 18.0 29.8 C22.9 24.4, 36.3 18.0, 40.5 15.9 C44.7 13.8, 43.6 16.5, 43.4 17.4 M57.2 14.5 C63.6 15.1, 70.6 20.2, 75.5 24.5 C80.3 28.7, 84.4 33.4, 86.2 40.0 C88.1 46.6, 88.1 57.5, 86.6 64.1 C85.1 70.6, 82.8 75.2, 77.5 79.1 C72.2 83.0, 62.2 86.7, 54.8 87.6 C47.4 88.4, 39.0 86.8, 32.9 84.4 C26.9 82.0, 22.5 78.5, 18.6 73.2 C14.7 67.9, 10.0 59.1, 9.5 52.4 C9.1 45.6, 11.9 38.4, 15.7 32.6 C19.5 26.8, 25.6 20.2, 32.2 17.6 C38.8 15.0, 51.2 17.4, 55.3 17.2 C59.3 16.9, 56.2 15.9, 56.4 16.3" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="52" r="13" fill="currentColor"/></svg>outdraw</a><nav><a href="#start">Run it</a><a class="gh-btn" href="https://github.com/JoseEstevez520/outdraw"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a></nav></header>
+  <header><a class="brand" href="#" aria-label="outdraw"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M35.1 16.8 C41.4 14.3, 52.3 15.4, 59.3 16.8 C66.3 18.2, 72.5 20.5, 77.2 25.0 C81.9 29.6, 85.7 37.7, 87.4 44.1 C89.2 50.6, 90.1 57.6, 87.9 63.9 C85.7 70.1, 79.9 77.5, 74.2 81.7 C68.5 85.9, 61.0 88.7, 53.9 89.0 C46.8 89.4, 37.9 86.8, 31.6 83.7 C25.4 80.7, 19.8 76.5, 16.4 70.6 C13.0 64.8, 10.9 55.5, 11.2 48.7 C11.5 41.9, 13.1 35.3, 18.0 29.8 C22.9 24.4, 36.3 18.0, 40.5 15.9 C44.7 13.8, 43.6 16.5, 43.4 17.4 M57.2 14.5 C63.6 15.1, 70.6 20.2, 75.5 24.5 C80.3 28.7, 84.4 33.4, 86.2 40.0 C88.1 46.6, 88.1 57.5, 86.6 64.1 C85.1 70.6, 82.8 75.2, 77.5 79.1 C72.2 83.0, 62.2 86.7, 54.8 87.6 C47.4 88.4, 39.0 86.8, 32.9 84.4 C26.9 82.0, 22.5 78.5, 18.6 73.2 C14.7 67.9, 10.0 59.1, 9.5 52.4 C9.1 45.6, 11.9 38.4, 15.7 32.6 C19.5 26.8, 25.6 20.2, 32.2 17.6 C38.8 15.0, 51.2 17.4, 55.3 17.2 C59.3 16.9, 56.2 15.9, 56.4 16.3" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="52" r="13" fill="currentColor"/></svg>outdraw</a><nav><a href="#how">How it works</a><a href="#rooms">Where it works</a><a href="#start">Run it</a><a class="gh-btn" href="https://github.com/JoseEstevez520/outdraw"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a></nav></header>
   <section class="hero">
     <div class="marked" id="hero">
       <h1><span class="w">Talk</span> <span class="w">it</span> <span class="w" id="h-through">through.</span><br><span class="w">We'll</span> <span class="w" id="h-draw">draw</span> <span class="w">what</span> <span class="w">you</span> <span class="w" id="h-mean">mean.</span></h1>
@@ -144,8 +152,9 @@
   </section>
 </div>
 
-<section class="said" id="said" aria-label="Illustrated example: one sentence becomes a small diagram">
+<section class="said" id="how" aria-label="How it works, with an illustrated example">
   <div class="stick wrap">
+    <div class="said-head"><h2>How it works</h2><ol class="steps" id="steps"><li class="on">You talk</li><li>It waits for the thought</li><li>The board grows</li></ol></div>
     <p class="line" id="line"></p>
     <div class="board" id="sboard"><svg></svg></div>
   </div>
@@ -153,21 +162,22 @@
 
 <section class="rooms" id="rooms">
   <div class="stick">
-    <article class="room" data-scene="class"><div class="big">class.</div><div class="scene"><svg></svg><p class="sub"><small></small><span></span></p></div></article>
-    <article class="room dark" data-scene="friends"><div class="big">friends.</div><div class="scene"><svg></svg>
+    <article class="room" data-scene="class"><h3 class="rt">In class</h3><div class="scene"><svg></svg><p class="sub"><small></small><span></span></p></div></article>
+    <article class="room dark" data-scene="friends"><h3 class="rt">On a Discord call</h3><div class="scene"><svg></svg>
       <div class="layer"><div class="receipt"><h4>saturday. the damage</h4><div><span>pizza, split 4</span><span>9.50</span></div><div><span>uber you "would pay"</span><span>12.00</span></div><div><span>the "one" drink</span><span>21.00</span></div><div class="tot"><span>you owe marta</span><span>42.50</span></div></div></div>
       <p class="sub"><small></small><span></span></p></div></article>
-    <article class="room" data-scene="exams"><div class="big">exams.</div><div class="scene"><svg></svg>
+    <article class="room" data-scene="exams"><h3 class="rt">Studying together</h3><div class="scene"><svg></svg>
       <div class="layer"><div class="tiers"><div><b>S</b><span>past papers. only hope</span></div><div><b>A</b><span>lecture slides</span></div><div><b>B</b><span>the group notes</span></div><div><b>F</b><span>the 400-page pdf. no</span></div></div></div>
       <p class="sub"><small></small><span></span></p></div></article>
-    <article class="room dark" data-scene="pitch"><div class="big">pitches.</div><div class="scene"><svg></svg><p class="sub"><small></small><span></span></p></div></article>
-    <span class="tag hand">same voice, different rooms · illustrated</span>
+    <article class="room dark" data-scene="pitch"><h3 class="rt">In a pitch</h3><div class="scene"><svg></svg><p class="sub"><small></small><span></span></p></div></article>
+    <div class="rooms-head wrap"><h2>Where it works</h2><span class="count" id="count">1 / 4</span></div><span class="tag hand">illustrated examples</span>
   </div>
 </section>
 
 <section class="value" id="value">
   <div class="wrap">
-    <h2>Forty seconds of talking.<br>One look.</h2>
+    <h2 class="sec">Why a board</h2>
+    <p class="lead">Forty seconds of talking.<br>One look.</p>
     <div class="pair">
       <p class="words"><span class="lab">what was said</span>ok so, photosynthesis. plants don't eat like we do, right? they make their own food. they take <b>light</b> from the sun, that's the energy, and they pull <b>water</b> up from the roots, and they also take in <b>carbon dioxide</b> from the air through the leaves. and with all that, inside the chloroplasts, they make <b>sugar</b>, glucose, which is what they live on, and the leftover is <b>oxygen</b>, which they let out, and that's the oxygen we breathe. so basically light plus water plus CO2 gives sugar plus oxygen. does that make sense? and that's why plants in the dark don't grow, because without light there's no energy for any of this, so</p>
       <div><span class="lab">what everyone saw</span><div class="vboard" id="vboard"><svg></svg></div></div>
@@ -177,7 +187,7 @@
 
 <section class="close wrap" id="start">
   <div class="marked" id="closeMarks"><h2 id="closeT">Start with<br>a sentence.</h2><svg class="marks"></svg></div>
-  <div class="how"><span><b>You talk.</b> No prompt box.</span><span><b>It waits</b> for the thought to land.</span><span><b>The board grows</b> and keeps what was there.</span></div>
+  <p class="how">Outdraw is a working prototype. Run it locally and try it with your own voice.</p>
   <div class="get"><pre><i>$</i> npm install
 <i>$</i> npm run dev</pre>
   <a class="repo" href="https://github.com/JoseEstevez520/outdraw"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span><b>Read the code</b>github.com/JoseEstevez520/outdraw</span><i>↗</i></a></div>
@@ -231,7 +241,7 @@ function hero() {
 }
 
 /* the sentence: short, three beats */
-const words = 'the bot reads the error, decides, and tries again'.split(' ');
+const words = 'we fly to Lisbon on friday, take the train to Porto, and come back on sunday'.split(' ');
 const line = document.getElementById('line');
 line.innerHTML = words.map((w, i) => `<span class="w" data-i="${i}">${w}</span>`).join(' ');
 const spans = [...line.querySelectorAll('.w')];
@@ -241,22 +251,26 @@ function buildSaid() {
   const bh = document.getElementById('sboard'), bs = bh.querySelector('svg'); bs.innerHTML = '';
   const rl = rough.svg(ls), rb = rough.svg(bs), C = (s, w = 2.8) => o(s, w, CHALK), B = i => box(spans[i], line), W = bh.clientWidth, H = bh.clientHeight;
   const node = (x, y, label, seed) => G(rb.ellipse(x, y, label.length * 16 + 64, 80, C(seed)), text(x, y + 2, label, 38, CHALK));
-  const P = [[W*.12, H*.3], [W*.47, H*.75], [W*.84, H*.3]];
+  const P = [[W*.1, H*.5], [W*.48, H*.5], [W*.86, H*.5]];
   const span2 = (a, b, seed) => { const x = B(a), y = B(b); return x.y === y.y ? rl.ellipse((x.x + y.x + y.w)/2, x.y + x.h/2, (y.x + y.w - x.x) * 1.08, x.h * 1.15, C(seed))
       : G(...[x, y].map((q, j) => rl.ellipse(q.x + q.w/2, q.y + q.h/2, q.w * 1.15, q.h * 1.15, C(seed + j)))); };
-  const beats = { 4:[span2(2, 4, 11), node(...P[0], 'reads the error', 31)],
-                  5:[(b => rl.line(b.x, b.y + b.h*.95, b.x + b.w, b.y + b.h*.92, C(12, 3.4)))(B(5)), G(arrow(rb, [P[0][0] + 110, P[0][1] + 30], [P[1][0] - 80, P[1][1] - 10], -.2, C(41, 2.4)), node(...P[1], 'decides', 32))],
-                  8:[span2(7, 8, 14), G(arrow(rb, [P[1][0] + 80, P[1][1] - 10], [P[2][0] - 100, P[2][1] + 30], -.2, C(42, 2.4)), node(...P[2], 'tries again', 33),
-                       arrow(rb, [P[2][0] - 30, P[2][1] - 48], [P[0][0] + 30, P[0][1] - 48], .14, C(43, 2.2)))] };
+  const under = (i, seed) => { const b = B(i); return rl.line(b.x, b.y + b.h*.95, b.x + b.w, b.y + b.h*.92, C(seed, 3.4)); };
+  const small = (x, y, str) => text(x, y, str, 28, '#8e8e85');
+  const beats = { 5:[G(span2(3, 3, 11), under(5, 12)), G(node(...P[0], 'Lisbon', 31), small(P[0][0], P[0][1] + 66, 'friday'))],
+                  10:[G(under(8, 13), span2(10, 10, 14)), G(arrow(rb, [P[0][0] + 80, P[0][1]], [P[1][0] - 80, P[1][1]], -.12, C(41, 2.4)), small((P[0][0] + P[1][0]) / 2, P[0][1] - 44, 'train'), node(...P[1], 'Porto', 32))],
+                  15:[span2(15, 15, 15), G(arrow(rb, [P[1][0] + 80, P[1][1]], [P[2][0] - 80, P[2][1]], -.12, C(42, 2.4)), node(...P[2], 'home', 33), small(P[2][0], P[2][1] + 66, 'sunday'))] };
   said.tl = []; let u = 0;
+  said.holds = [];
   spans.forEach((s, i) => { said.tl.push({ i, at:u }); u += .5;
-    if (beats[i]) { beats[i].forEach((el, j) => { (j ? bs : ls).appendChild(el); said.tl.push({ d:drawable(el), at:u, len:1.6 }); }); u += 1.8; } });
+    if (beats[i]) { said.holds.push([u, u + 1.8]); beats[i].forEach((el, j) => { (j ? bs : ls).appendChild(el); said.tl.push({ d:drawable(el), at:u + (j ? .6 : 0), len:1.2 }); }); u += 1.8; } });
   said.units = u + .5;
-  const s = document.getElementById('said'); said.top = s.offsetTop; said.len = s.offsetHeight - innerHeight;
+  const s = document.getElementById('how'); said.top = s.offsetTop; said.len = s.offsetHeight - innerHeight;
 }
 function scrubSaid(y) {
   const u = (reduce ? 1 : clamp((y - said.top) / said.len)) * said.units;
   said.tl.forEach(e => e.d ? e.d.set((u - e.at) / e.len) : spans[e.i].classList.toggle('on', u >= e.at));
+  const h = said.holds.find(([a, b]) => u >= a && u < b), step = h ? (u - h[0] < .6 ? 1 : 2) : (u >= said.units - .6 ? 2 : 0);
+  if (step !== said.step) { said.step = step; document.querySelectorAll('#steps li').forEach((li, i) => li.classList.toggle('on', i === step)); }
 }
 
 /* rooms: discrete, one per step of scroll. Each scene is people drawn in line, a screen, and subtitles. */
@@ -333,6 +347,8 @@ function stepRooms(y) {
   const k = reduce ? -1 : Math.min(rooms.length - 1, Math.floor(clamp((y - roomsBox.top) / roomsBox.len) * rooms.length));
   if (k === current) return; current = k;
   rooms.forEach((r, i) => r.classList.toggle('on', i === k));
+  const cnt = document.getElementById('count'); if (cnt && k >= 0) cnt.textContent = `${k + 1} / ${rooms.length}`;
+  const head = document.querySelector('.rooms-head'); if (head && rooms[k]) head.style.color = rooms[k].classList.contains('dark') ? CHALK : INK;
   if (rooms[k]) openRoom(rooms[k]);
 }
 
