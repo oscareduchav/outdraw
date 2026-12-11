@@ -383,9 +383,9 @@ function openRoom(r) {
   subTimers.forEach(clearTimeout); subTimers = [];
   const sub = r.querySelector('.sub'), sp = sub.querySelector('span'), sc = SCRIPT[r.dataset.scene];
   sub.querySelector('small').textContent = sc.who; sp.textContent = '';
-  sc.lines.forEach((l, i) => subTimers.push(setTimeout(() => sp.textContent = l, 500 + i * 1300)));
-  r._parts.forEach(p => { p.d.set(0); play(p.d, 250 + p.at, p.dur); });
-  const layer = r.querySelector('.layer'); if (layer) { layer.classList.remove('on'); subTimers.push(setTimeout(() => layer.classList.add('on'), reduce ? 0 : r._layerAt)); }
+  sc.lines.forEach((l, i) => subTimers.push(setTimeout(() => sp.textContent = l, 150 + i * 1000)));
+  r._parts.forEach(p => { p.d.set(0); play(p.d, 60 + p.at * .28, Math.min(p.dur, 520)); });
+  const layer = r.querySelector('.layer'); if (layer) { layer.classList.remove('on'); subTimers.push(setTimeout(() => layer.classList.add('on'), reduce ? 0 : 650)); }
 }
 function stepRooms(y) {
   const k = reduce ? -1 : Math.min(rooms.length - 1, Math.floor(clamp((y - roomsBox.top) / roomsBox.len) * rooms.length));
