@@ -33,7 +33,7 @@
   .hero p { max-width:430px; font-size:21px; color:var(--soft); margin-top:9vh; }
 
   /* one sentence, pinned, short */
-  .said { height:240vh; background:var(--night); color:var(--chalk); }
+  .said { height:260vh; background:var(--night); color:var(--chalk); }
   .said .stick { position:sticky; top:0; height:100vh; display:flex; flex-direction:column; justify-content:center; gap:6vh; }
   .said-head { display:flex; justify-content:space-between; align-items:baseline; gap:30px; flex-wrap:wrap; }
   .said-head h2, .rooms-head h2, .value h2.sec { font-size:clamp(28px, 2.6vw, 40px); letter-spacing:-.035em; font-weight:800; }
@@ -41,8 +41,15 @@
   .steps li { color:#5e5e57; transition:color .2s; }
   .steps li.on { color:var(--chalk); text-decoration:underline; text-underline-offset:6px; }
   .said .line { position:relative; font-size:clamp(36px, 5.4vw, 84px); line-height:1.12; letter-spacing:-.04em; font-weight:800; max-width:1150px; }
-  .said .line .w { opacity:.1; transition:opacity .15s; }
+  .said .line .w { opacity:0; transition:opacity .12s; }
   .said .line .w.on { opacity:1; }
+  .said .dots { position:absolute; display:flex; gap:8px; opacity:0; transition:opacity .2s; }
+  .said .dots.on { opacity:1; }
+  .said .dots i { width:10px; height:10px; border-radius:50%; background:var(--chalk); animation:blink 1s infinite; }
+  .said .dots i:nth-child(2) { animation-delay:.15s } .said .dots i:nth-child(3) { animation-delay:.3s }
+  @keyframes blink { 0%, 100% { opacity:.2 } 40% { opacity:1 } }
+  .said .hint { position:absolute; left:50%; bottom:5vh; transform:translateX(-50%); font:600 24px Caveat; color:#8e8e85; transition:opacity .4s; }
+  .said .hint.done { opacity:0; }
   .said .board { position:relative; height:34vh; }
   .said .board svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
 
@@ -157,6 +164,7 @@
     <div class="said-head"><h2>How it works</h2><ol class="steps" id="steps"><li class="on">You talk</li><li>It waits for the thought</li><li>The board grows</li></ol></div>
     <p class="line" id="line"></p>
     <div class="board" id="sboard"><svg></svg></div>
+    <span class="hint" id="howHint">keep scrolling, one part at a time ↓</span>
   </div>
 </section>
 
@@ -245,32 +253,60 @@ const words = 'we fly to Lisbon on friday, take the train to Porto, and come bac
 const line = document.getElementById('line');
 line.innerHTML = words.map((w, i) => `<span class="w" data-i="${i}">${w}</span>`).join(' ');
 const spans = [...line.querySelectorAll('.w')];
-let said = { top:0, len:1, tl:[], units:1 };
+/* How it works is played, not scrubbed. Scroll only chooses which part of the sentence we are on;
+   each part then runs at the pace of speech: words, a short wait, the drawing. Scrolling back undoes it. */
+const PARTS = [[0, 5], [6, 10], [11, 15]];
+let said = { top:0, len:1, parts:[], shown:-1, target:-1, busy:false, token:0 };
+const dots = document.createElement('span'); dots.className = 'dots'; dots.innerHTML = '<i></i><i></i><i></i>'; line.appendChild(dots);
+const hint = document.getElementById('howHint');
+function setStep(i) { document.querySelectorAll('#steps li').forEach((li, k) => li.classList.toggle('on', k === i)); }
 function buildSaid() {
-  line.querySelector('svg')?.remove(); const ls = document.createElementNS(NS, 'svg'); ls.setAttribute('class', 'marks'); line.appendChild(ls);
+  line.querySelector('svg')?.remove(); const ls = document.createElementNS(NS, 'svg'); ls.setAttribute('class', 'marks'); line.insertBefore(ls, dots);
   const bh = document.getElementById('sboard'), bs = bh.querySelector('svg'); bs.innerHTML = '';
   const rl = rough.svg(ls), rb = rough.svg(bs), C = (s, w = 2.8) => o(s, w, CHALK), B = i => box(spans[i], line), W = bh.clientWidth, H = bh.clientHeight;
   const node = (x, y, label, seed) => G(rb.ellipse(x, y, label.length * 16 + 64, 80, C(seed)), text(x, y + 2, label, 38, CHALK));
   const P = [[W*.1, H*.5], [W*.48, H*.5], [W*.86, H*.5]];
-  const span2 = (a, b, seed) => { const x = B(a), y = B(b); return x.y === y.y ? rl.ellipse((x.x + y.x + y.w)/2, x.y + x.h/2, (y.x + y.w - x.x) * 1.08, x.h * 1.15, C(seed))
-      : G(...[x, y].map((q, j) => rl.ellipse(q.x + q.w/2, q.y + q.h/2, q.w * 1.15, q.h * 1.15, C(seed + j)))); };
-  const under = (i, seed) => { const b = B(i); return rl.line(b.x, b.y + b.h*.95, b.x + b.w, b.y + b.h*.92, C(seed, 3.4)); };
+  const ring = (i, seed) => { const q = B(i); return rl.ellipse(q.x + q.w/2, q.y + q.h/2, q.w * 1.15, q.h * 1.15, C(seed)); };
+  const under = (i, seed) => { const q = B(i); return rl.line(q.x, q.y + q.h*.95, q.x + q.w, q.y + q.h*.92, C(seed, 3.4)); };
   const small = (x, y, str) => text(x, y, str, 28, '#8e8e85');
-  const beats = { 5:[G(span2(3, 3, 11), under(5, 12)), G(node(...P[0], 'Lisbon', 31), small(P[0][0], P[0][1] + 66, 'friday'))],
-                  10:[G(under(8, 13), span2(10, 10, 14)), G(arrow(rb, [P[0][0] + 80, P[0][1]], [P[1][0] - 80, P[1][1]], -.12, C(41, 2.4)), small((P[0][0] + P[1][0]) / 2, P[0][1] - 44, 'train'), node(...P[1], 'Porto', 32))],
-                  15:[span2(15, 15, 15), G(arrow(rb, [P[1][0] + 80, P[1][1]], [P[2][0] - 80, P[2][1]], -.12, C(42, 2.4)), node(...P[2], 'home', 33), small(P[2][0], P[2][1] + 66, 'sunday'))] };
-  said.tl = []; let u = 0;
-  said.holds = [];
-  spans.forEach((s, i) => { said.tl.push({ i, at:u }); u += .5;
-    if (beats[i]) { said.holds.push([u, u + 1.8]); beats[i].forEach((el, j) => { (j ? bs : ls).appendChild(el); said.tl.push({ d:drawable(el), at:u + (j ? .6 : 0), len:1.2 }); }); u += 1.8; } });
-  said.units = u + .5;
-  const s = document.getElementById('how'); said.top = s.offsetTop; said.len = s.offsetHeight - innerHeight;
+  const marks = [[G(ring(3, 11), under(5, 12)), G(node(...P[0], 'Lisbon', 31), small(P[0][0], P[0][1] + 66, 'friday'))],
+                 [G(under(8, 13), ring(10, 14)), G(arrow(rb, [P[0][0] + 80, P[0][1]], [P[1][0] - 80, P[1][1]], -.12, C(41, 2.4)), small((P[0][0] + P[1][0]) / 2, P[0][1] - 44, 'train'), node(...P[1], 'Porto', 32))],
+                 [ring(15, 15), G(arrow(rb, [P[1][0] + 80, P[1][1]], [P[2][0] - 80, P[2][1]], -.12, C(42, 2.4)), node(...P[2], 'home', 33), small(P[2][0], P[2][1] + 66, 'sunday'))]];
+  said.parts = marks.map(([m, n]) => { ls.appendChild(m); bs.appendChild(n); return [drawable(m), drawable(n)]; });
+  const sec = document.getElementById('how'); said.top = sec.offsetTop; said.len = sec.offsetHeight - innerHeight;
+  // after a rebuild, show what was already played without animating it again
+  said.parts.forEach((p, i) => p.forEach(d => d.set(i <= said.shown ? 1 : 0)));
+}
+function showWords(i, on) { const [a, b] = PARTS[i]; for (let k = a; k <= b; k++) spans[k].classList.toggle('on', on); }
+function placeDots(i) { const q = box(spans[PARTS[i][1]], line); dots.style.left = q.x + q.w + 14 + 'px'; dots.style.top = q.y + q.h * .62 + 'px'; }
+const wait = (ms, t) => new Promise(r => setTimeout(() => r(t === said.token), reduce ? 0 : ms));
+async function advance() {
+  if (said.busy) return; said.busy = true;
+  while (said.shown < said.target) {
+    const i = said.shown + 1, t = said.token, [a, b] = PARTS[i];
+    setStep(0);
+    for (let k = a; k <= b; k++) { spans[k].classList.add('on'); if (!(await wait(110, t))) break; }
+    if (t !== said.token) break;
+    setStep(1); placeDots(i); dots.classList.add('on');
+    if (!(await wait(650, t))) break;
+    dots.classList.remove('on'); setStep(2);
+    said.parts[i].forEach((d, j) => play(d, j * 250, 650));
+    said.shown = i;
+    if (!(await wait(900, t))) break;
+  }
+  dots.classList.remove('on'); said.busy = false;
+  if (hint) hint.classList.toggle('done', said.shown >= PARTS.length - 1);
+  if (said.shown < said.target) advance();
 }
 function scrubSaid(y) {
-  const u = (reduce ? 1 : clamp((y - said.top) / said.len)) * said.units;
-  said.tl.forEach(e => e.d ? e.d.set((u - e.at) / e.len) : spans[e.i].classList.toggle('on', u >= e.at));
-  const h = said.holds.find(([a, b]) => u >= a && u < b), step = h ? (u - h[0] < .6 ? 1 : 2) : (u >= said.units - .6 ? 2 : 0);
-  if (step !== said.step) { said.step = step; document.querySelectorAll('#steps li').forEach((li, i) => li.classList.toggle('on', i === step)); }
+  const p = reduce ? 1 : (y - said.top) / said.len;
+  const target = p < -.25 ? -1 : Math.min(PARTS.length - 1, Math.floor(clamp(p + .12) * PARTS.length));
+  if (target === said.target) return; said.target = target;
+  if (target < said.shown) { // going back: undo the later parts at once
+    said.token++; for (let i = PARTS.length - 1; i > target; i--) { showWords(i, false); said.parts[i]?.forEach(d => d.set(0)); }
+    said.shown = target; said.busy = false; dots.classList.remove('on'); setStep(target < 0 ? 0 : 2); hint?.classList.remove('done');
+    if (target >= 0) showWords(target, true);
+  } else advance();
 }
 
 /* rooms: discrete, one per step of scroll. Each scene is people drawn in line, a screen, and subtitles. */
