@@ -20,7 +20,7 @@
 
 <p align="center">
   <a href="#arrancar-en-local">Arrancar en local</a> ·
-  <a href="https://outdraw-landing.vercel.app">Landing</a> ·
+  <a href="https://outdraw.vercel.app">Landing</a> ·
   <a href="README.md">English</a>
 </p>
 
