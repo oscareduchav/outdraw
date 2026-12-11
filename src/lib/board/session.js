@@ -37,8 +37,14 @@ export function createBoardSession({
   const patch = (id, changes) => setScenes(getScenes().map((s) => (s.id === id ? { ...s, ...changes } : s)))
 
   async function run(turn, signal) {
-    const carried = unsent
+    let carried = unsent
     unsent = null
+    if (carried && turn.newScene && !carried.newScene) {
+      await run({ ...carried, newScene: false, history: turn.history }, signal)
+      if (signal.aborted) return
+      unsent = null
+      carried = null
+    }
     const speech = carried ? mergeSpeech(carried, turn) : turn
     const text = speech.text.slice(-SPEECH_LIMIT)
     const attributed = String(speech.attributed || '').slice(-SPEECH_LIMIT)

@@ -20,18 +20,27 @@ const T_TYPE = 17
 /** Drops code fences and comment lines, leaving multi-line strings alone. */
 function cleanSource(source) {
   let quote = ''
+  let fenced = false
+  let closedFence = false
   return String(source || '')
     .split('\n')
-    .filter((line) => {
-      if (!quote && /^\s*(```|\/\/|#)/.test(line)) return false
+    .map((line) => {
+      if (closedFence) return ''
+      if (!quote && /^\s*```/.test(line)) {
+        if (fenced) closedFence = true
+        else fenced = true
+        return ''
+      }
+      if (!quote && /^\s*#/.test(line)) return ''
       for (let i = 0; i < line.length; i++) {
         const c = line[i]
         if (quote) {
           if (c === '\\') i++
           else if (c === quote) quote = ''
-        } else if (c === '"' || c === "'") quote = c
+        } else if (c === '/' && line[i + 1] === '/') return line.slice(0, i)
+        else if (c === '"' || c === "'") quote = c
       }
-      return true
+      return line
     })
     .join('\n')
 }
@@ -274,7 +283,9 @@ export function finalizeBoard(previous, answer, parser) {
     const { renders, clean } = inspect(parser, block)
     const old = before[matches.get(i)]
     if (!clean) degraded = true
-    if (clean || (!old && renders)) {
+    if (old && truncated && block.borrowed) {
+      chosen.push({ ...old, retained: true })
+    } else if (clean || (!old && renders)) {
       chosen.push(block)
       // In a cut-off answer, a block taken from the previous board is not news.
       if (!(truncated && block.borrowed)) fresh++

@@ -219,7 +219,7 @@ async function toggleMic() {
   try {
     notice.value = ''
     if (micActive.value) {
-      stopMic()
+      await stopMic()
       return
     }
 

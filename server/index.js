@@ -242,6 +242,7 @@ export function createApp({
         const { value, done } = await reader.read()
         if (done) break
         arm()
+        res.write(': ping\n\n')
         buf += decoder.decode(value, { stream: true })
         const parts = buf.split(/\r?\n\r?\n/)
         buf = parts.pop() || ''

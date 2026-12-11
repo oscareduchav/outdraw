@@ -47,6 +47,20 @@ s3 = StepItem("Act", "runs")
 c = Callout("tip", "memory matters")
 `
 
+test('comments and prose after a fenced answer do not discard valid blocks', () => {
+  const answer = '```openui\nroot = Board([\n h, // title\n c\n]) // the agent\'s board\nh = Heading("https://example.com")\nc = Callout("tip", "memory matters")\n```\nHere\'s your updated board.'
+  const result = finalizeBoard('', answer, bundle.parser)
+  assert.equal(result.ok, true)
+  assert.deepEqual(shown(result.code), ['https://example.com', 'tip memory matters'])
+})
+
+test('a cut-off rewrite does not mix old and new child statements in one block', () => {
+  const answer = 'root = Board([h, s])\nh = Heading("New topic")\ns = Steps([s1, s2])\ns1 = StepItem("New", "first")\ns2 = StepItem("incomplete'
+  const result = finalizeBoard(BOARD, answer, bundle.parser)
+  assert.equal(result.ok, true)
+  assert.deepEqual(shown(result.code), ['New topic', 'Perceive reads Decide picks'])
+})
+
 test('streaming an evolution never removes or empties a block that was on screen', () => {
   const seen = []
   for (let end = 1; end <= EVOLVED.length; end++) {
@@ -325,6 +339,25 @@ test('failed words are retried once, so one bad phrase cannot break every turn a
     await board.idle()
   }
   assert.deepEqual(requests.slice(1).map((r) => r.body.text), ['poison', 'poison second', 'second third'])
+})
+
+test('a failed turn is retried on its original scene before a new topic', async () => {
+  const { board, say, seed, requests } = session()
+  await seed()
+  say('old topic')
+  await tick()
+  requests[1].fail()
+  await board.idle()
+  say('new topic', { newScene: true })
+  await tick()
+  assert.equal(requests[2].body.text, 'old topic')
+  assert.equal(requests[2].body.currentCode, BOARD)
+  requests[2].done(EVOLVED)
+  await tick()
+  assert.equal(requests[3].body.text, 'new topic')
+  assert.equal(requests[3].body.currentCode, '')
+  requests[3].done(BOARD)
+  await board.idle()
 })
 
 test('a server that goes quiet times out instead of blocking every later turn', async () => {
