@@ -154,6 +154,19 @@
     .foot-mark em { font-size:20px; top:-4vh }
     .value .vboard { height:300px }
   }
+  /* phones: no pinning. Sections stack and each block plays once when it is on screen, with a replay button */
+  .again { display:none; align-self:flex-start; background:none; border:0; padding:4px 0; font:600 24px Caveat; color:var(--faint); cursor:pointer; }
+  @media (max-width:640px) {
+    .said, .rooms { height:auto }
+    .said .stick { position:static; height:auto; padding:13vh 24px 10vh; gap:5vh }
+    .said .hint { display:none }
+    .rooms .stick { position:static; height:auto; overflow:visible; display:flex; flex-direction:column }
+    .rooms-head { position:static; order:-2; padding-top:12vh } .rooms-head .count { display:none }
+    .rooms .tag { position:static; order:-1; padding:6px 24px 0; font-size:22px; mix-blend-mode:normal }
+    .room { position:static; visibility:visible; padding:7vh 24px 9vh; gap:2vh }
+    .room .scene { margin-bottom:12vh }
+    .again { display:block }
+  }
   @media (prefers-reduced-motion: reduce) {
     .said, .rooms { height:auto } .said .stick, .rooms .stick { position:static; height:auto }
     .room { position:static; visibility:visible; min-height:100vh } .room .rt { clip-path:none }
@@ -180,6 +193,7 @@
     <div class="said-head"><h2>How it works</h2><ol class="steps" id="steps"><li class="on">You talk</li><li>It waits for the thought</li><li>The board grows</li></ol></div>
     <p class="line" id="line"></p>
     <div class="board" id="sboard"><svg></svg></div>
+    <button class="again" id="sayAgain" type="button">↻ play it again</button>
     <span class="hint" id="howHint">keep scrolling, one part at a time ↓</span>
   </div>
 </section>
@@ -299,7 +313,8 @@ function buildSaid() {
 }
 function showWords(i, on) { const [a, b] = PARTS[i]; for (let k = a; k <= b; k++) spans[k].classList.toggle('on', on); }
 function placeDots(i) { const q = box(spans[PARTS[i][1]], line); dots.style.left = q.x + q.w + 14 + 'px'; dots.style.top = q.y + q.h * .62 + 'px'; }
-const wait = (ms, t) => new Promise(r => setTimeout(() => r(t === said.token), reduce ? 0 : ms));
+const mq = matchMedia('(max-width:640px)'); let mobile = mq.matches, pace = 1, observers = [];
+const wait = (ms, t) => new Promise(r => setTimeout(() => r(t === said.token), reduce ? 0 : ms * pace));
 async function advance() {
   if (said.busy) return; said.busy = true;
   while (said.shown < said.target) {
@@ -330,7 +345,7 @@ function scrubSaid(y) {
 }
 
 /* rooms: discrete, one per step of scroll. Each scene is people drawn in line, a screen, and subtitles. */
-const rooms = [...document.querySelectorAll('.room')]; let roomsBox = { top:0, len:1 }, current = -1, subTimers = [];
+const rooms = [...document.querySelectorAll('.room')]; let roomsBox = { top:0, len:1 }, current = -1;
 const SCRIPT = {
   class:   { who:'ms. ruiz · biology', lines:['so plants take light from the sun,', 'water from the roots, CO₂ from the air,', 'and with all that they make sugar.'] },
   friends: { who:'discord · the saturday group', lines:['ok who owes what from saturday', 'because i\'m not paying the uber again', 'marta paid for everything, right?'] },
@@ -403,12 +418,12 @@ function buildRooms() {
   const s = document.getElementById('rooms'); roomsBox.top = s.offsetTop; roomsBox.len = s.offsetHeight - innerHeight; current = -1;
 }
 function openRoom(r) {
-  subTimers.forEach(clearTimeout); subTimers = [];
+  const subTimers = r._timers = (r._timers?.forEach(clearTimeout), []), slow = mobile ? 1.5 : 1;
   const sub = r.querySelector('.sub'), sp = sub.querySelector('span'), sc = SCRIPT[r.dataset.scene];
   sub.querySelector('small').textContent = sc.who; sp.textContent = '';
-  sc.lines.forEach((l, i) => subTimers.push(setTimeout(() => sp.textContent = l, 150 + i * 1000)));
-  r._parts.forEach(p => { p.d.set(0); play(p.d, 60 + p.at * .28, Math.min(p.dur, 520)); });
-  const layer = r.querySelector('.layer'); if (layer) { layer.classList.remove('on'); subTimers.push(setTimeout(() => layer.classList.add('on'), reduce ? 0 : 650)); }
+  sc.lines.forEach((l, i) => subTimers.push(setTimeout(() => sp.textContent = l, 150 + i * 1000 * slow)));
+  r._parts.forEach(p => { p.d.set(0); play(p.d, 60 + p.at * .28 * slow, Math.min(p.dur, 520 * slow)); });
+  const layer = r.querySelector('.layer'); if (layer) { layer.classList.remove('on'); subTimers.push(setTimeout(() => layer.classList.add('on'), reduce ? 0 : 650 * slow)); }
 }
 function stepRooms(y) {
   const k = reduce ? -1 : Math.min(rooms.length - 1, Math.floor(clamp((y - roomsBox.top) / roomsBox.len) * rooms.length));
@@ -441,8 +456,28 @@ function buildClose() {
   new IntersectionObserver(([e], ob) => { if (e.isIntersecting) { ob.disconnect(); closeDone = true; play(d, 150, 800); } }, { threshold:.6 }).observe(host);
 }
 
-function frame() { const y = scrollY; scrubSaid(y); stepRooms(y); }
-function build() { buildSaid(); buildRooms(); buildValue(); buildClose(); frame(); }
+function frame() { if (mobile) return; const y = scrollY; scrubSaid(y); stepRooms(y); }
+
+/* phones: play the whole sentence once it is on screen, and each room as it arrives */
+function replaySaid() {
+  said.token++; PARTS.forEach((_, i) => { showWords(i, false); said.parts[i].forEach(d => d.set(0)); });
+  said.shown = -1; said.target = PARTS.length - 1; setStep(0); if (!said.busy) advance();
+}
+function setupMobile() {
+  observers.forEach(ob => ob.disconnect()); observers = [];
+  pace = mobile ? 1.5 : 1; if (!mobile || reduce) return;
+  const seen = new WeakSet(), ob = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting || seen.has(e.target)) return; seen.add(e.target);
+    if (e.target.id === 'line') { if (said.shown < 0) replaySaid(); } else { e.target.classList.add('on'); openRoom(e.target); }
+  }), { threshold:.5 });
+  if (said.shown < 0) ob.observe(line); else seen.add(line);
+  rooms.forEach(r => { if (!r.classList.contains('on')) { r._parts.forEach(p => p.d.set(0)); ob.observe(r); } else r._parts.forEach(p => p.d.set(1)); });
+  observers.push(ob);
+}
+document.getElementById('sayAgain').addEventListener('click', replaySaid);
+rooms.forEach(r => { const b = document.createElement('button'); b.className = 'again'; b.type = 'button'; b.textContent = '↻ play it again';
+  b.addEventListener('click', () => openRoom(r)); r.appendChild(b); });
+function build() { mobile = mq.matches; buildSaid(); buildRooms(); buildValue(); buildClose(); setupMobile(); frame(); }
 document.fonts.ready.then(() => {
   hero(); build();
   let ticking = false; addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; frame(); }); } }, { passive:true });
