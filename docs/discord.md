@@ -16,6 +16,7 @@ other boards and supplies the latest snapshot to new or reconnecting participant
 generating board disconnects, another connected board takes over. The snapshot lives in server
 memory, is lost on restart, and is cleared five minutes after the last board disconnects. This is
 one shared board per configured voice channel; editing and poll votes are not synchronized.
+If the generating client disconnects before a spoken turn is processed, that turn may be lost.
 
 > **Verified so far:** the voice path with a fake connection, a mocked Activity handshake, and
 > shared-board snapshots and producer handover with multiple simulated clients

@@ -21,12 +21,14 @@ export function isLocalRequest(headers = {}) {
   return list(headers['x-forwarded-for']).every((ip) => LOOPBACK_IP.has(ip))
 }
 
-export function createVoiceFeed({ now = () => Date.now(), boardIdleTtlMs = BOARD_IDLE_TTL_MS } = {}) {
+export function createVoiceFeed({ now = () => Date.now(), boardIdleTtlMs = BOARD_IDLE_TTL_MS, ticketTtlMs = TICKET_TTL_MS } = {}) {
   const clients = new Set()
   const tickets = new Map()
   let leader = null
   let scenes = []
   let completedScenes = []
+  let context = { sceneSpeech: '', sceneOpenedAt: 0, boardUpdatedAt: 0, transcript: [] }
+  let completedContext = context
   let idleTimer = null
 
   const send = (res, event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
@@ -45,7 +47,7 @@ export function createVoiceFeed({ now = () => Date.now(), boardIdleTtlMs = BOARD
     },
     issueTicket() {
       const ticket = randomBytes(24).toString('base64url')
-      tickets.set(ticket, now() + TICKET_TTL_MS)
+      tickets.set(ticket, now() + ticketTtlMs)
       return ticket
     },
     allows(headers, ticket) {
@@ -53,7 +55,8 @@ export function createVoiceFeed({ now = () => Date.now(), boardIdleTtlMs = BOARD
     },
     handler(req, res) {
       const local = LOOPBACK_IP.has(req.socket.remoteAddress) && isLocalRequest(req.headers)
-      if (!local && (tickets.get(String(req.query.ticket || '')) || 0) <= now()) return res.status(403).json({ error: 'feed-forbidden' })
+      const expiresAt = tickets.get(String(req.query.ticket || '')) || 0
+      if (!local && expiresAt <= now()) return res.status(403).json({ error: 'feed-forbidden' })
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Cache-Control': 'no-cache',
@@ -64,22 +67,30 @@ export function createVoiceFeed({ now = () => Date.now(), boardIdleTtlMs = BOARD
       clients.add(client)
       if (client.shared) {
         clearTimeout(idleTimer)
-        send(res, 'board-snapshot', { scenes })
+        send(res, 'board-snapshot', { scenes, context })
         if (!leader) elect()
         else if (leader !== client) send(res, 'board-role', { leader: false })
       }
       const heartbeat = setInterval(() => res.write(': ping\n\n'), 25000)
+      const expiry = local ? null : setTimeout(() => res.end(), Math.max(0, expiresAt - now()))
+      expiry?.unref?.()
       req.on('close', () => {
         clearInterval(heartbeat)
+        clearTimeout(expiry)
         clients.delete(client)
         if (leader === client) {
           leader = null
           scenes = completedScenes
-          for (const other of clients) if (other.shared) send(other.res, 'board-snapshot', { scenes })
+          context = completedContext
+          for (const other of clients) if (other.shared) send(other.res, 'board-snapshot', { scenes, context })
           elect()
         }
         if (client.shared && ![...clients].some((other) => other.shared)) {
-          idleTimer = setTimeout(() => { scenes = []; completedScenes = [] }, boardIdleTtlMs)
+          idleTimer = setTimeout(() => {
+            scenes = []; completedScenes = []
+            context = { sceneSpeech: '', sceneOpenedAt: 0, boardUpdatedAt: 0, transcript: [] }
+            completedContext = context
+          }, boardIdleTtlMs)
           idleTimer.unref?.()
         }
       })
@@ -90,13 +101,19 @@ export function createVoiceFeed({ now = () => Date.now(), boardIdleTtlMs = BOARD
       if (!local && (tickets.get(ticket) || 0) <= now()) return res.status(403).json({ error: 'feed-forbidden' })
       if (!leader || req.get('x-outdraw-leader') !== leader.key) return res.status(403).json({ error: 'not-board-producer' })
       const next = req.body?.scenes
+      const nextContext = req.body?.context || { sceneSpeech: '', sceneOpenedAt: 0, boardUpdatedAt: 0, transcript: [] }
       if (!Array.isArray(next) || next.length > 100 || next.some((s) => !s || typeof s.id !== 'string' || typeof s.code !== 'string' || !Array.isArray(s.packs) || typeof s.mode !== 'string' || typeof s.prompt !== 'string' || typeof s.streaming !== 'boolean')) {
         return res.status(400).json({ error: 'invalid-board' })
       }
+      if (typeof nextContext.sceneSpeech !== 'string' || nextContext.sceneSpeech.length > 1200 || !Number.isFinite(nextContext.sceneOpenedAt) || !Number.isFinite(nextContext.boardUpdatedAt) || !Array.isArray(nextContext.transcript) || nextContext.transcript.length > 6 || nextContext.transcript.some((line) => typeof line !== 'string' || line.length > 2000)) {
+        return res.status(400).json({ error: 'invalid-context' })
+      }
       scenes = next.map(({ id, code, packs, mode, prompt, streaming }) => ({ id, code, packs, mode, prompt, streaming }))
+      context = nextContext
       const old = new Map(completedScenes.map((scene) => [scene.id, scene]))
       completedScenes = scenes.map((scene) => scene.streaming ? old.get(scene.id) : scene).filter(Boolean)
-      for (const client of clients) if (client.shared && client !== leader) send(client.res, 'board-snapshot', { scenes })
+      if (scenes.every((scene) => !scene.streaming)) completedContext = context
+      for (const client of clients) if (client.shared && client !== leader) send(client.res, 'board-snapshot', { scenes, context })
       res.status(204).end()
     },
     size: () => clients.size,

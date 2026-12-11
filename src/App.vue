@@ -14,6 +14,7 @@ import { createSpeechBuffer, requestGate } from './lib/gate/speechBuffer.js'
 import { createCueScheduler } from './lib/gate/teacherCues.js'
 import { createDecisionLog } from './lib/gate/decisionLog.js'
 import { createBoardSession } from './lib/board/session.js'
+import { enqueueSnapshot } from './lib/board/snapshotQueue.js'
 import { loadBoardCompiler } from './lib/openui/load.js'
 
 const mode = ref('visualizer')
@@ -52,7 +53,7 @@ let discordRetryTimer = null
 let discordProducerKey = null
 let discordTicket = null
 let sharedEpoch = 0
-let pendingSnapshot = null
+let pendingSnapshots = []
 let publishingSnapshot = false
 let snapshotRetryTimer = null
 let snapshotRequest = null
@@ -115,37 +116,42 @@ let closeVoiceFeed = null
 /** Coalesce rapid streaming updates and keep requests in order. */
 async function publishBoard(next) {
   if (harness.value !== 'discord' || !discordProducerKey) return
-  pendingSnapshot = JSON.stringify({ scenes: next })
+  if (next) {
+    const context = { sceneSpeech: sceneSpeech.slice(-1200), sceneOpenedAt, boardUpdatedAt, transcript: transcript.value.slice(-6).map((line) => line.slice(-2000)) }
+    const snapshot = { body: JSON.stringify({ scenes: next, context }), final: next.every((scene) => !scene.streaming) }
+    enqueueSnapshot(pendingSnapshots, snapshot)
+  }
   if (publishingSnapshot) return
   publishingSnapshot = true
   const epoch = sharedEpoch
+  let sending = null
   try {
-    while (pendingSnapshot && epoch === sharedEpoch && discordProducerKey) {
-      const body = pendingSnapshot
-      pendingSnapshot = null
+    while (pendingSnapshots.length && epoch === sharedEpoch && discordProducerKey) {
+      sending = pendingSnapshots.shift()
       const headers = { 'Content-Type': 'application/json', 'x-outdraw-leader': discordProducerKey }
       if (discordTicket) headers['x-outdraw-ticket'] = discordTicket
       snapshotRequest = new AbortController()
-      const response = await fetch('/api/voice/board', { method: 'POST', headers, body, signal: AbortSignal.any([snapshotRequest.signal, AbortSignal.timeout(10000)]) })
+      const response = await fetch('/api/voice/board', { method: 'POST', headers, body: sending.body, signal: AbortSignal.any([snapshotRequest.signal, AbortSignal.timeout(10000)]) })
       if (!response.ok) throw new Error('board-sync-failed')
+      sending = null
     }
   } catch {
     if (epoch === sharedEpoch) {
       showNotice('No se ha podido sincronizar la pizarra.')
-      pendingSnapshot = JSON.stringify({ scenes: scenes.value })
-      snapshotRetryTimer = setTimeout(() => publishBoard(scenes.value), 1500)
+      if (sending) pendingSnapshots.unshift(sending)
+      snapshotRetryTimer = setTimeout(() => publishBoard(null), 1500)
     }
   } finally {
     snapshotRequest = null
     publishingSnapshot = false
-    if (pendingSnapshot && discordProducerKey && epoch !== sharedEpoch) publishBoard(scenes.value)
+    if (pendingSnapshots.length && discordProducerKey && epoch !== sharedEpoch) publishBoard(null)
   }
 }
 
 function stopSharedProducer() {
   sharedEpoch++
   discordProducerKey = null
-  pendingSnapshot = null
+  pendingSnapshots = []
   clearTimeout(snapshotRetryTimer)
   snapshotRequest?.abort()
   board.clear()
@@ -173,14 +179,27 @@ async function syncVoiceFeed(retries = 0) {
   discordTicket = ticket
   closeVoiceFeed = subscribeVoiceFeed({
     ticket,
-    onBoardSnapshot: ({ scenes: shared }) => {
-      if (!discordProducerKey && Array.isArray(shared)) scenes.value = shared
+    onBoardSnapshot: ({ scenes: shared, context }) => {
+      if (!discordProducerKey && Array.isArray(shared)) {
+        scenes.value = shared
+        sceneSpeech = context?.sceneSpeech || ''
+        sceneOpenedAt = context?.sceneOpenedAt || 0
+        boardUpdatedAt = context?.boardUpdatedAt || 0
+        transcript.value = context?.transcript || []
+      }
     },
     onBoardRole: ({ leader, key }) => {
       stopSharedProducer()
       if (leader && key) discordProducerKey = key
     },
-    onDisconnect: () => stopSharedProducer(),
+    onDisconnect: () => {
+      closeVoiceFeed?.()
+      closeVoiceFeed = null
+      stopSharedProducer()
+      activity = null
+      clearTimeout(discordRetryTimer)
+      if (harness.value === 'discord') discordRetryTimer = setTimeout(() => syncVoiceFeed(0), 2000)
+    },
     onSpeaking: ({ speaker }) => {
       if (discordProducerKey) speech.speaking()
       if (speaker && !streaming.value) showCaption(`${speaker}…`)

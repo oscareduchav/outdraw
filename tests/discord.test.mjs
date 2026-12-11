@@ -17,6 +17,7 @@ import { createGate } from '../server/gate/index.js'
 import { createApp } from '../server/index.js'
 import { createSpeechBuffer } from '../src/lib/gate/speechBuffer.js'
 import { connectDiscordActivity, subscribeVoiceFeed } from '../src/lib/harnesses/discordHarness.js'
+import { enqueueSnapshot } from '../src/lib/board/snapshotQueue.js'
 
 const speech16k = () => readFileSync(new URL('./fixtures/jfk-16k.wav', import.meta.url)).subarray(44)
 
@@ -112,22 +113,23 @@ test('one board producer shares state, late joins and hands over on disconnect',
   const feed = createVoiceFeed({ boardIdleTtlMs: 40 })
   const server = await listen(createApp({ voiceFeed: feed }))
   const Source = eventSourceFor(server.base)
-  const a = { roles: [], snapshots: [] }
-  const b = { roles: [], snapshots: [] }
-  const c = { roles: [], snapshots: [] }
+  const a = { roles: [], snapshots: [], contexts: [] }
+  const b = { roles: [], snapshots: [], contexts: [] }
+  const c = { roles: [], snapshots: [], contexts: [] }
   const connect = (client) => subscribeVoiceFeed({
     EventSourceImpl: Source,
     onBoardRole: (role) => client.roles.push(role),
-    onBoardSnapshot: ({ scenes }) => client.snapshots.push(scenes),
+    onBoardSnapshot: ({ scenes, context }) => { client.snapshots.push(scenes); client.contexts.push(context) },
   })
   const closeA = connect(a)
   let closeB
   let closeC
   let closeD
-  const put = (key, scenes, extraHeaders = {}) => fetch(`${server.base}/api/voice/board`, {
+  const context = { sceneSpeech: 'agent loop', sceneOpenedAt: 1, boardUpdatedAt: 2, transcript: ['agent loop'] }
+  const put = (key, scenes, extraHeaders = {}, payloadContext = context) => fetch(`${server.base}/api/voice/board`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-outdraw-leader': key, ...extraHeaders },
-    body: JSON.stringify({ scenes }),
+    body: JSON.stringify({ scenes, context: payloadContext }),
   })
   const scenes = [{ id: 'scene_1', code: 'root = Board([])', prompt: 'hello', packs: ['elastic'], mode: 'visualizer', streaming: true }]
   try {
@@ -140,13 +142,14 @@ test('one board producer shares state, late joins and hands over on disconnect',
     assert.equal((await put(a.roles[0].key, scenes, { 'x-forwarded-host': 'public.example' })).status, 403)
     const completed = [{ ...scenes[0], code: 'root = Board([h])', streaming: false }]
     assert.equal((await put(a.roles[0].key, completed)).status, 204)
-    assert.equal((await put(a.roles[0].key, scenes)).status, 204)
+    assert.equal((await put(a.roles[0].key, scenes, {}, { ...context, sceneSpeech: 'unfinished' })).status, 204)
     await waitFor(() => b.snapshots.some((s) => s[0]?.id === 'scene_1'))
     closeC = connect(c)
     await waitFor(() => c.snapshots.some((s) => s[0]?.id === 'scene_1'))
     closeA()
     await waitFor(() => b.roles.some((role) => role.leader))
     assert.equal(b.snapshots.at(-1)[0].code, completed[0].code)
+    assert.equal(b.contexts.at(-1).sceneSpeech, 'agent loop')
     assert.equal((await put(a.roles[0].key, scenes)).status, 403)
     const updated = [{ ...scenes[0], code: 'root = Board([h])', streaming: false }]
     assert.equal((await put(b.roles.at(-1).key, updated)).status, 204)
@@ -155,7 +158,7 @@ test('one board producer shares state, late joins and hands over on disconnect',
     closeC()
     await waitFor(() => feed.size() === 0)
     await new Promise((resolve) => setTimeout(resolve, 80))
-    const d = { roles: [], snapshots: [] }
+    const d = { roles: [], snapshots: [], contexts: [] }
     closeD = connect(d)
     await waitFor(() => d.snapshots.length > 0)
     assert.deepEqual(d.snapshots[0], [])
@@ -164,6 +167,35 @@ test('one board producer shares state, late joins and hands over on disconnect',
     closeB?.()
     closeC?.()
     closeD?.()
+    server.close()
+  }
+})
+
+test('slow snapshot writes keep a completed board between streaming turns', () => {
+  const queue = []
+  enqueueSnapshot(queue, { body: 'first partial', final: false })
+  enqueueSnapshot(queue, { body: 'first complete', final: true })
+  enqueueSnapshot(queue, { body: 'second partial', final: false })
+  enqueueSnapshot(queue, { body: 'second later', final: false })
+  assert.deepEqual(queue.map((item) => item.body), ['first partial', 'first complete', 'second later'])
+})
+
+test('a remote feed closes when its ticket expires', async () => {
+  const feed = createVoiceFeed({ ticketTtlMs: 100 })
+  const server = await listen(createApp({ voiceFeed: feed }))
+  try {
+    const ticket = feed.issueTicket()
+    const response = await fetch(`${server.base}/api/voice/feed?ticket=${ticket}&shared=1`, {
+      headers: { 'x-forwarded-host': 'public.example' },
+      signal: AbortSignal.timeout(2000),
+    })
+    assert.equal(response.status, 200)
+    const reader = response.body.getReader()
+    let done = false
+    while (!done) ({ done } = await reader.read())
+    const denied = await fetch(`${server.base}/api/voice/feed?ticket=${ticket}`, { headers: { 'x-forwarded-host': 'public.example' } })
+    assert.equal(denied.status, 403)
+  } finally {
     server.close()
   }
 })
