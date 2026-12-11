@@ -45,6 +45,12 @@ const whisperCue = ref(null)
 
 let micSession = null
 let micBusy = false
+let micWork = Promise.resolve()
+let harnessWork = Promise.resolve()
+let harnessSwitching = false
+let micRevision = 0
+let disposed = false
+let captureStartAbort = null
 let demoIndex = 0
 let clearedCount = 0
 let captionTimer = null
@@ -212,12 +218,22 @@ async function syncVoiceFeed(retries = 0) {
   })
 }
 
-watch(harness, async () => {
-  if (micActive.value) {
-    await stopMic()
-    speech.reset()
-  }
-  syncVoiceFeed(0)
+watch(harness, () => {
+  const revision = ++micRevision
+  captureStartAbort?.abort()
+  harnessSwitching = true
+  harnessWork = harnessWork.then(async () => {
+    await micWork
+    if (micActive.value) {
+      await stopMic()
+      speech.reset()
+    }
+    if (!disposed && revision === micRevision) await syncVoiceFeed(0)
+  }).catch((error) => {
+    if (!disposed && revision === micRevision) showNotice(error?.message || 'No se ha podido cambiar de modo.')
+  }).finally(() => {
+    if (revision === micRevision) harnessSwitching = false
+  })
 })
 
 function trackScene(text, opened) {
@@ -302,9 +318,15 @@ async function stopMic() {
 
 async function toggleMic() {
   if (harness.value === 'discord') return
-  if (micBusy) return
+  if (micBusy || harnessSwitching || disposed) return
   micBusy = true
+  const revision = micRevision
+  const selectedHarness = harness.value
+  let finishWork
+  micWork = new Promise((resolve) => { finishWork = resolve })
+  const stale = () => disposed || revision !== micRevision || harness.value !== selectedHarness
   let capture = null
+  let startAbort = null
   try {
     notice.value = ''
     if (micActive.value) {
@@ -314,15 +336,13 @@ async function toggleMic() {
 
     const isCall = harness.value === 'call'
     let ended = false
-    capture = isCall ? await captureCallAudio({ onEnded: () => {
+    if (isCall) captureStartAbort = startAbort = new AbortController()
+    capture = isCall ? await captureCallAudio({ signal: startAbort.signal, onEnded: () => {
       ended = true
-      if (micActive.value) {
-        micBusy = true
-        stopMic().finally(() => { micBusy = false })
-      }
+      if (micActive.value && !micBusy && !harnessSwitching) toggleMic()
     } }) : null
-    if (isCall && (ended || harness.value !== 'call')) {
-      capture.close()
+    if (ended || stale()) {
+      capture?.close()
       return
     }
     const options = {
@@ -344,16 +364,22 @@ async function toggleMic() {
       },
     }
     micSession = isCall ? await createCallSession(capture, options) : await createMicSession(options)
-    if (isCall && (ended || harness.value !== 'call')) {
-      capture.close()
+    if (ended || stale()) {
+      capture?.close()
       return
     }
     await micSession?.start()
+    if (ended || stale()) {
+      await micSession?.stop()
+      speech.reset()
+    }
   } catch (error) {
     capture?.close()
-    showNotice(error?.name === 'NotAllowedError' ? 'No se ha compartido el audio de la llamada.' : error?.message || 'No se ha podido abrir el audio.')
+    if (!stale()) showNotice(error?.name === 'NotAllowedError' ? 'No se ha compartido el audio de la llamada.' : error?.message || 'No se ha podido abrir el audio.')
   } finally {
+    if (captureStartAbort === startAbort) captureStartAbort = null
     micBusy = false
+    finishWork()
   }
 }
 
@@ -415,6 +441,9 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  disposed = true
+  micRevision++
+  captureStartAbort?.abort()
   window.removeEventListener('keydown', onKeydown)
   clearTimeout(captionTimer)
   clearTimeout(noticeTimer)

@@ -62,6 +62,31 @@ test('a denied microphone releases the call capture', async () => {
   assert.equal(f.sound.readyState, 'ended')
 })
 
+test('cancelling while microphone permission is pending releases both streams', async () => {
+  const f = fixture()
+  let grant
+  f.mediaDevices.getUserMedia = () => new Promise((resolve) => { grant = resolve })
+  const controller = new AbortController()
+  const pending = captureCallAudio({ ...f, signal: controller.signal })
+  await Promise.resolve()
+  controller.abort()
+  assert.equal(f.video.readyState, 'ended')
+  grant({ getTracks: () => [f.microphone] })
+  await assert.rejects(pending, /stopped/)
+  assert.equal(f.microphone.readyState, 'ended')
+})
+
+test('stopping a track while audio is starting does not leave capture open', async () => {
+  const f = fixture()
+  class SlowAudio extends f.AudioContextImpl { resume() { return new Promise(() => {}) } }
+  const pending = captureCallAudio({ ...f, AudioContextImpl: SlowAudio })
+  await Promise.resolve()
+  await Promise.resolve()
+  f.video.ended()
+  await assert.rejects(pending, /detenido/)
+  assert.equal(f.microphone.readyState, 'ended')
+})
+
 test('a call capture is released if Whisper is unavailable', async (t) => {
   const old = globalThis.fetch
   globalThis.fetch = async () => Response.json({ whisperReady: false })

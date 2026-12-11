@@ -316,7 +316,7 @@ export function createBrowserSpeechSession({ lang = 'es-ES', onInterim, onFinal,
 
 export async function createMicSession(opts = {}) {
   try {
-    const res = await fetch('/api/health')
+    const res = await fetch('/api/health', { signal: AbortSignal.timeout(5000) })
     const data = res.ok ? await res.json() : {}
     if (data?.whisperReady) {
       return createWhisperMicSession({ ...opts, lang: (opts.lang || 'es').slice(0, 2) })
@@ -330,7 +330,7 @@ export async function createMicSession(opts = {}) {
 /** Call audio cannot use the browser speech recognizer: it only listens to the microphone. */
 export async function createCallSession(capture, opts = {}) {
   try {
-    const res = await fetch('/api/health')
+    const res = await fetch('/api/health', { signal: AbortSignal.timeout(5000) })
     if (!res.ok || !(await res.json()).whisperReady) throw new Error('Inicia Whisper para escuchar la llamada.')
     return createWhisperMicSession({ ...opts, lang: (opts.lang || 'es').slice(0, 2), getStream: () => capture.stream, releaseStream: capture.close })
   } catch (error) {
