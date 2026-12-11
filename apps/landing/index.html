@@ -293,39 +293,47 @@ function buildRooms() {
     const scene = r.querySelector('.scene'), svg = scene.querySelector('svg'); svg.innerHTML = ''; r._parts = [];
     r.style.visibility = 'visible'; const W = scene.clientWidth, H = scene.clientHeight; const rc = rough.svg(svg);
     const col = r.classList.contains('dark') ? CHALK : INK, c = n => o(k * 40 + n, 2.4, col), add = (el, at, dur = 600) => { svg.appendChild(el); r._parts.push({ d:drawable(el), at, dur }); };
-    const t = r.dataset.scene, sc = Math.min(1, H / 520);
+    const t = r.dataset.scene, sc = Math.min(1, H / 520), HY = H - 86 * sc;
     if (t === 'class') {
-      const sx = W*.3, sy = 0, sw = W*.6, sh = H*.6; add(rc.rectangle(sx, sy, sw, sh, c(10)), 0, 700);
-      add(person(rc, W*.13, H*.12, sc, c), 200, 800);
-      [.3, .42, .54, .66, .78, .9].forEach((x, i) => add(back(rc, W*x, H*.86 + (i % 2) * 8, sc, n => c(20 + i * 2 + n)), 300 + i * 90, 500));
-      const s = sw / 1100 * 1.3, bx = sx + sw*.1, by = sy + sh*.14, cc = n => o(k * 40 + 50 + n, 2.2, col);
+      const sx = W*.3, sy = 0, sw = W*.62, sh = H*.62; add(rc.rectangle(sx, sy, sw, sh, c(10)), 0, 700);
+      const tk = sc * 1.25; add(person(rc, W*.2, sh - 190 * tk, tk, c), 200, 800);
+      add(rc.line(W*.2 + 46 * tk, sh - 172 * tk, sx - 6, sh - 150 * tk - 30, o(k * 40 + 19, 1.6, '#8e8e85')), 1100, 400);
+      [.26, .38, .5, .62, .74, .86].forEach((x, i) => add(back(rc, W*x, HY - (i % 2) * 10, sc, n => c(20 + i * 2 + n)), 300 + i * 90, 500));
+      const s = Math.min(sw / 820, sh / 300), bx = sx + sw*.1, by = sy + sh*.5 - 90 * s, cc = n => o(k * 40 + 50 + n, 2.2, col);
       [[G(rc.ellipse(bx, by, 110*s, 50*s, cc(1)), text(bx, by, 'light', 30*s, col)), 900],
        [G(rc.ellipse(bx, by + 90*s, 110*s, 50*s, cc(2)), text(bx, by + 90*s, 'water', 30*s, col), rc.ellipse(bx, by + 180*s, 110*s, 50*s, cc(3)), text(bx, by + 180*s, 'CO₂', 30*s, col)), 2200],
        [G(arrow(rc, [bx + 60*s, by + 10*s], [bx + 190*s, by + 75*s], -.15, cc(4)), arrow(rc, [bx + 60*s, by + 90*s], [bx + 190*s, by + 90*s], 0, cc(5)), arrow(rc, [bx + 60*s, by + 170*s], [bx + 190*s, by + 105*s], .15, cc(6)),
           rc.rectangle(bx + 200*s, by + 58*s, 140*s, 64*s, cc(7)), text(bx + 270*s, by + 90*s, 'sugar', 36*s, col), arrow(rc, [bx + 345*s, by + 90*s], [bx + 420*s, by + 90*s], 0, cc(8)), text(bx + 478*s, by + 90*s, 'oxygen', 30*s, col)), 3500]
       ].forEach(([el, at]) => add(el, at, 700));
     }
-    if (t === 'friends') { // a Discord-like call, drawn in line: server rail, channels, voice members, the board as the activity
-      const sw = Math.min(W, 1100), x0 = (W - sw) / 2, h = H, ui = (x, y, str, size, fill = col, w = 600) => { const e = text(x, y, str, size, fill, 'start'); e.setAttribute('style', `font:${w} ${size}px Inter Tight;fill:${fill}`); return e; };
+    if (t === 'friends') { // a Discord-style voice call drawn in line: servers, channels, who is talking, the board as the call's activity
+      const sw = Math.min(W, 1080), x0 = (W - sw) / 2, h = H, rail = x0 + 72, side = x0 + 262, faint = '#8e8e85';
+      const ui = (x, y, str, size, fill = col, w = 600) => { const e = text(x, y, str, size, fill, 'start'); e.setAttribute('style', `font:${w} ${size}px Inter Tight;fill:${fill}`); return e; };
+      const speaker = (x, y, seed) => G(rc.path(`M ${x} ${y - 4} h 5 l 7 -6 v 20 l -7 -6 h -5 z`, o(seed, 1.6, col)), rc.arc(x + 14, y, 10, 14, -Math.PI / 2.4, Math.PI / 2.4, false, o(seed + 1, 1.6, col)));
       add(rc.rectangle(x0, 0, sw, h, c(10)), 0, 700);
-      add(G(rc.line(x0 + 70, 0, x0 + 70, h, c(11)), rc.line(x0 + 260, 0, x0 + 260, h, c(12))), 150, 500);
-      add(G([0, 1, 2, 3].map(i => rc.circle(x0 + 35, 40 + i * 62, 42, c(13 + i)))), 250, 500);
-      add(G(ui(x0 + 86, 30, 'the group', 17, col, 800), ui(x0 + 86, 72, '# general', 15, '#8e8e85'), ui(x0 + 86, 100, '# memes', 15, '#8e8e85'), ui(x0 + 86, 140, '🔊 saturday', 15)), 400, 300);
-      const ppl = ['marta', 'leo', 'you', 'iker'];
-      ppl.forEach((n, i) => add(G(rc.circle(x0 + 106, 176 + i * 38, 26, i === 0 ? o(k * 40 + 30 + i, 3.4, col) : c(30 + i)), ui(x0 + 128, 177 + i * 38, n, 15, i === 0 ? col : '#8e8e85', 500)), 500 + i * 100, 400));
-      add(G(ui(x0 + 284, 30, 'outdraw · live board', 15, '#8e8e85', 500), rc.line(x0 + 260, 56, x0 + sw, 56, c(40))), 700, 400);
-      placeLayer(r, x0 + 260, 56, sw - 260, h - 56); r._layerAt = 3000;
+      add(G(rc.line(rail, 0, rail, h, c(11)), rc.line(side, 0, side, h, c(12)), rc.line(side, 52, x0 + sw, 52, c(13))), 150, 500);
+      add(G(rc.rectangle(x0 + 15, 18, 42, 42, c(14)), rc.line(x0 + 4, 26, x0 + 4, 52, o(k * 40 + 15, 4, col)),
+            [1, 2, 3].map(i => rc.circle(x0 + 36, 40 + i * 60, 42, c(15 + i))), rc.line(x0 + 22, 236, x0 + 50, 236, c(19))), 250, 500);
+      add(G(ui(x0 + 88, 32, 'the group', 17, col, 800), ui(x0 + 88, 82, '# general', 15, faint, 500), ui(x0 + 88, 110, '# memes', 15, faint, 500),
+            speaker(x0 + 88, 150, k * 40 + 21), ui(x0 + 116, 150, 'saturday', 15, col, 700)), 400, 300);
+      ['marta', 'leo', 'you', 'iker'].forEach((n, i) => add(G(rc.circle(x0 + 108, 188 + i * 36, 24, c(24 + i)), i === 0 ? rc.circle(x0 + 108, 188, 34, o(k * 40 + 29, 2, col)) : [],
+        ui(x0 + 130, 189 + i * 36, n, 15, i === 0 ? col : faint, i === 0 ? 700 : 500)), 500 + i * 100, 400));
+      add(G(speaker(side + 22, 27, k * 40 + 31), ui(side + 50, 28, 'saturday', 16, col, 700), ui(side + 128, 28, '· outdraw activity', 15, faint, 500)), 700, 300);
+      const tw = (sw - (side - x0) - 60) / 4, ty = h - 84;
+      ['marta', 'leo', 'you', 'iker'].forEach((n, i) => { const tx = side + 20 + i * (tw + 7);
+        add(G(rc.rectangle(tx, ty, tw, 64, i === 0 ? o(k * 40 + 40 + i, 3.2, col) : c(40 + i)), rc.circle(tx + 34, ty + 32, 34, c(45 + i)), ui(tx + 60, ty + 33, n, 15, i === 0 ? col : faint, 600)), 800 + i * 100, 400); });
+      placeLayer(r, side, 52, sw - (side - x0), ty - 52); r._layerAt = 3000;
     }
     if (t === 'exams') {
-      const sx = W*.31, sy = 0, sw = W*.38, sh = H*.58; add(G(rc.rectangle(sx, sy, sw, sh, c(10)), rc.path(`M ${sx - 20} ${sh + 26} L ${sx + sw + 20} ${sh + 26} L ${sx + sw} ${sh} L ${sx} ${sh} Z`, c(11))), 0, 700);
+      const sx = W*.31, sy = 0, sw = W*.38, sh = H*.5; add(G(rc.rectangle(sx, sy, sw, sh, c(10)), rc.path(`M ${sx - 20} ${sh + 26} L ${sx + sw + 20} ${sh + 26} L ${sx + sw} ${sh} L ${sx} ${sh} Z`, c(11))), 0, 700);
       add(rc.line(W*.05, sh + 34, W*.95, sh + 34, c(12)), 200, 600);
-      [[.14, .82], [.86, .82], [.5, .96]].forEach(([x, y], i) => add(back(rc, W*x, H*y, sc, n => c(20 + i * 2 + n)), 300 + i * 120, 500));
+      [.32, .5, .68].forEach((x, i) => add(back(rc, W*x, HY, sc, n => c(20 + i * 2 + n)), 300 + i * 120, 500));
       placeLayer(r, sx, sy, sw, sh); r._layerAt = 3000;
     }
     if (t === 'pitch') {
       const sx = W*.04, sy = 0, sw = W*.6, sh = H*.62; add(rc.rectangle(sx, sy, sw, sh, c(10)), 0, 700);
-      add(person(rc, W*.82, H*.1, sc, c, -1), 200, 800);
-      [.1, .24, .38, .52, .66].forEach((x, i) => add(back(rc, W*x, H*.88 + (i % 2) * 8, sc, n => c(30 + i * 2 + n)), 300 + i * 90, 500));
+      const pk = sc * 1.25; add(person(rc, W*.78, sh - 190 * pk, pk, c, -1), 200, 800);
+      [.1, .24, .38, .52, .66].forEach((x, i) => add(back(rc, W*x, HY - (i % 2) * 10, sc, n => c(30 + i * 2 + n)), 300 + i * 90, 500));
       const x0 = sx + sw*.1, y0 = sy + sh*.85, w = sw*.8, h = sh*.7;
       add(G(rc.line(x0, y0, x0 + w, y0, c(41)), rc.line(x0, y0, x0, y0 - h, c(42)), text(x0 + 10, y0 - h*.1 - 26, '40', 30, col, 'start'), text(x0, y0 + 22, 'june', 22, '#8e8e85', 'start')), 900, 600);
       add(G(rc.curve([[x0, y0 - h*.1], [x0 + w*.3, y0 - h*.14], [x0 + w*.55, y0 - h*.36], [x0 + w*.8, y0 - h*.68], [x0 + w, y0 - h*.95]], o(k * 40 + 43, 4, col)),
