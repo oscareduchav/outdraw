@@ -37,6 +37,7 @@ export function createApp({
 
   // Live transcripts from the Discord bot, and the Activity sign-in that unlocks them remotely.
   app.get('/api/voice/feed', (req, res) => voiceFeed.handler(req, res))
+  app.post('/api/voice/board', (req, res) => voiceFeed.boardHandler(req, res))
   app.post(
     '/api/discord/token',
     discordTokenHandler({

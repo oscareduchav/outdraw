@@ -61,7 +61,8 @@ export function createBoardSession({
     let target
 
     function openScene() {
-      target = `scene_${++sceneSeq}`
+      do target = `scene_${++sceneSeq}`
+      while (getScenes().some((scene) => scene.id === target))
       setScenes([
         ...getScenes(),
         { id: target, prompt: text, packs: settings.packs, mode: settings.mode, code: '', streaming: true },

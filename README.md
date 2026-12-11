@@ -36,7 +36,7 @@ At rest the screen shows the explanation and nothing else. Controls appear when 
 - **Pick how it draws.** Combine **Elastic** (diagrams, charts, steps), **Excalidraw** (editable sketches) and **Gen-Z** (memes, receipts, tier lists, icebergs, bingo, DM threads and more).
 - **Drop a meme that fits.** 19 local templates from public domain art, CC0 photos and original drawings, with anchored text boxes and upvote, meh and downvote reactions.
 - **Teach with a whisper.** In `Profe` mode, short private cues suggest a check-in question or a pause, spaced by the `Asiduidad` setting.
-- **Run it in Discord.** The same web app works as an Activity, fed by a companion voice bot ([setup](docs/discord.md)).
+- **Run it in Discord.** Participants share one voice-driven board, fed by a companion bot ([setup and test status](docs/discord.md)).
 - **Train your own gate.** Export the app's decisions, correct them and fine-tune a model with the [Colab notebook](ml/train_gate_colab.ipynb).
 
 ## Run it locally

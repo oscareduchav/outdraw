@@ -108,6 +108,66 @@ const waitFor = async (check, ms = 8000) => {
   }
 }
 
+test('one board producer shares state, late joins and hands over on disconnect', async () => {
+  const feed = createVoiceFeed({ boardIdleTtlMs: 40 })
+  const server = await listen(createApp({ voiceFeed: feed }))
+  const Source = eventSourceFor(server.base)
+  const a = { roles: [], snapshots: [] }
+  const b = { roles: [], snapshots: [] }
+  const c = { roles: [], snapshots: [] }
+  const connect = (client) => subscribeVoiceFeed({
+    EventSourceImpl: Source,
+    onBoardRole: (role) => client.roles.push(role),
+    onBoardSnapshot: ({ scenes }) => client.snapshots.push(scenes),
+  })
+  const closeA = connect(a)
+  let closeB
+  let closeC
+  let closeD
+  const put = (key, scenes, extraHeaders = {}) => fetch(`${server.base}/api/voice/board`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-outdraw-leader': key, ...extraHeaders },
+    body: JSON.stringify({ scenes }),
+  })
+  const scenes = [{ id: 'scene_1', code: 'root = Board([])', prompt: 'hello', packs: ['elastic'], mode: 'visualizer', streaming: true }]
+  try {
+    await waitFor(() => a.roles.length)
+    closeB = connect(b)
+    await waitFor(() => b.roles.length)
+    assert.equal(a.roles[0].leader, true)
+    assert.equal(b.roles[0].leader, false)
+    assert.equal((await put('wrong', scenes)).status, 403)
+    assert.equal((await put(a.roles[0].key, scenes, { 'x-forwarded-host': 'public.example' })).status, 403)
+    const completed = [{ ...scenes[0], code: 'root = Board([h])', streaming: false }]
+    assert.equal((await put(a.roles[0].key, completed)).status, 204)
+    assert.equal((await put(a.roles[0].key, scenes)).status, 204)
+    await waitFor(() => b.snapshots.some((s) => s[0]?.id === 'scene_1'))
+    closeC = connect(c)
+    await waitFor(() => c.snapshots.some((s) => s[0]?.id === 'scene_1'))
+    closeA()
+    await waitFor(() => b.roles.some((role) => role.leader))
+    assert.equal(b.snapshots.at(-1)[0].code, completed[0].code)
+    assert.equal((await put(a.roles[0].key, scenes)).status, 403)
+    const updated = [{ ...scenes[0], code: 'root = Board([h])', streaming: false }]
+    assert.equal((await put(b.roles.at(-1).key, updated)).status, 204)
+    await waitFor(() => c.snapshots.some((s) => s[0]?.code === updated[0].code))
+    closeB()
+    closeC()
+    await waitFor(() => feed.size() === 0)
+    await new Promise((resolve) => setTimeout(resolve, 80))
+    const d = { roles: [], snapshots: [] }
+    closeD = connect(d)
+    await waitFor(() => d.snapshots.length > 0)
+    assert.deepEqual(d.snapshots[0], [])
+  } finally {
+    closeA()
+    closeB?.()
+    closeC?.()
+    closeD?.()
+    server.close()
+  }
+})
+
 test('audio conversion keeps duration and produces a valid WAV', () => {
   const mono = speech16k().subarray(0, 32000)
   const back = toMono16k(toDiscordPcm(mono))

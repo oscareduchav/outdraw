@@ -36,7 +36,7 @@ En reposo la pantalla enseña la explicación y nada más. Los controles aparece
 - **Elegir cómo dibuja.** Combina **Elastic** (diagramas, gráficas, pasos), **Excalidraw** (bocetos editables) y **Gen-Z** (memes, tickets, tier lists, icebergs, bingo, chats y más).
 - **Soltar un meme que encaje.** 19 plantillas locales de arte en dominio público, fotos CC0 y dibujos propios, con cajas de texto ancladas y votos a favor, meh y en contra.
 - **Dar clase con un susurro al oído.** En modo `Profe`, avisos privados y cortos proponen una pregunta de control o una pausa, espaciados según la `Asiduidad`.
-- **Usarlo en Discord.** La misma web funciona como Activity, alimentada por un bot de voz acompañante ([configuración](docs/discord.md)).
+- **Usarlo en Discord.** Los participantes comparten una pizarra alimentada por un bot de voz ([configuración y pruebas](docs/discord.md)).
 - **Entrenar tu propio gate.** Exporta las decisiones de la app, corrígelas y ajusta un modelo con el [notebook de Colab](ml/train_gate_colab.ipynb).
 
 ## Arrancar en local

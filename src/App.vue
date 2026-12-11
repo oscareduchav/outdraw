@@ -49,6 +49,13 @@ let captionTimer = null
 let noticeTimer = null
 let whisperTimer = null
 let discordRetryTimer = null
+let discordProducerKey = null
+let discordTicket = null
+let sharedEpoch = 0
+let pendingSnapshot = null
+let publishingSnapshot = false
+let snapshotRetryTimer = null
+let snapshotRequest = null
 // What the gate needs to know about the scene on screen.
 let sceneSpeech = ''
 let sceneOpenedAt = 0
@@ -66,7 +73,10 @@ const NOTICES = {
 /** One turn at a time, and the board only changes for something that renders. */
 const board = createBoardSession({
   getScenes: () => scenes.value,
-  setScenes: (next) => (scenes.value = next),
+  setScenes: (next) => {
+    scenes.value = next
+    publishBoard(next)
+  },
   getSettings: () => ({
     mode: mode.value,
     packs: [...packs.value],
@@ -102,11 +112,52 @@ const speech = createSpeechBuffer({
 let activity = null
 let closeVoiceFeed = null
 
+/** Coalesce rapid streaming updates and keep requests in order. */
+async function publishBoard(next) {
+  if (harness.value !== 'discord' || !discordProducerKey) return
+  pendingSnapshot = JSON.stringify({ scenes: next })
+  if (publishingSnapshot) return
+  publishingSnapshot = true
+  const epoch = sharedEpoch
+  try {
+    while (pendingSnapshot && epoch === sharedEpoch && discordProducerKey) {
+      const body = pendingSnapshot
+      pendingSnapshot = null
+      const headers = { 'Content-Type': 'application/json', 'x-outdraw-leader': discordProducerKey }
+      if (discordTicket) headers['x-outdraw-ticket'] = discordTicket
+      snapshotRequest = new AbortController()
+      const response = await fetch('/api/voice/board', { method: 'POST', headers, body, signal: AbortSignal.any([snapshotRequest.signal, AbortSignal.timeout(10000)]) })
+      if (!response.ok) throw new Error('board-sync-failed')
+    }
+  } catch {
+    if (epoch === sharedEpoch) {
+      showNotice('No se ha podido sincronizar la pizarra.')
+      pendingSnapshot = JSON.stringify({ scenes: scenes.value })
+      snapshotRetryTimer = setTimeout(() => publishBoard(scenes.value), 1500)
+    }
+  } finally {
+    snapshotRequest = null
+    publishingSnapshot = false
+    if (pendingSnapshot && discordProducerKey && epoch !== sharedEpoch) publishBoard(scenes.value)
+  }
+}
+
+function stopSharedProducer() {
+  sharedEpoch++
+  discordProducerKey = null
+  pendingSnapshot = null
+  clearTimeout(snapshotRetryTimer)
+  snapshotRequest?.abort()
+  board.clear()
+  speech.reset()
+}
+
 /** With the Discord harness the voice comes from the call bot instead of this mic. */
 async function syncVoiceFeed(retries = 0) {
   clearTimeout(discordRetryTimer)
   closeVoiceFeed?.()
   closeVoiceFeed = null
+  stopSharedProducer()
   if (harness.value !== 'discord') return
   activity ??= connectDiscordActivity()
   const { mode: discordMode, ticket } = await activity
@@ -119,20 +170,35 @@ async function syncVoiceFeed(retries = 0) {
     }, 6000)
     return
   }
+  discordTicket = ticket
   closeVoiceFeed = subscribeVoiceFeed({
     ticket,
+    onBoardSnapshot: ({ scenes: shared }) => {
+      if (!discordProducerKey && Array.isArray(shared)) scenes.value = shared
+    },
+    onBoardRole: ({ leader, key }) => {
+      stopSharedProducer()
+      if (leader && key) discordProducerKey = key
+    },
+    onDisconnect: () => stopSharedProducer(),
     onSpeaking: ({ speaker }) => {
-      speech.speaking()
+      if (discordProducerKey) speech.speaking()
       if (speaker && !streaming.value) showCaption(`${speaker}…`)
     },
     onTranscript: ({ text, speaker, turnProbability, pauseMs }) => {
       showCaption(`${speaker}: ${text}`)
-      speech.push(text, { speaker, turnProbability, pauseMs })
+      if (discordProducerKey) speech.push(text, { speaker, turnProbability, pauseMs })
     },
   })
 }
 
-watch(harness, () => syncVoiceFeed(0))
+watch(harness, async (next) => {
+  if (next === 'discord' && micActive.value) {
+    await stopMic()
+    speech.reset()
+  }
+  syncVoiceFeed(0)
+})
 
 function trackScene(text, opened) {
   sceneSpeech = opened ? text : `${sceneSpeech} ${text}`.slice(-1200)
@@ -173,6 +239,7 @@ function showNotice(text) {
 }
 
 function submitTurn(text, { newScene = false, attributed = '', voice = false } = {}) {
+  if (harness.value === 'discord' && (!voice || !discordProducerKey)) return
   const clean = String(text || '').trim()
   if (!clean) return
 
@@ -214,6 +281,7 @@ async function stopMic() {
 }
 
 async function toggleMic() {
+  if (harness.value === 'discord') return
   if (micBusy) return
   micBusy = true
   try {
@@ -255,6 +323,7 @@ function runDemo() {
 }
 
 function clearBoard() {
+  if (harness.value === 'discord') return
   clearedCount++
   board.clear()
   scenes.value = []
@@ -291,6 +360,7 @@ function onKeydown(event) {
   }
   // Typing, picking from a select or drawing in Excalidraw must not trigger shortcuts.
   if (event.target?.closest?.('input, textarea, select, [contenteditable="true"], .excalidraw')) return
+  if (harness.value === 'discord' && ['/', 'm', 'n', 'd'].includes(event.key.toLowerCase())) return
   const action = SHORTCUTS[event.key.toLowerCase()]
   if (!action) return
   event.preventDefault()
@@ -308,6 +378,7 @@ onBeforeUnmount(() => {
   clearTimeout(noticeTimer)
   clearTimeout(whisperTimer)
   clearTimeout(discordRetryTimer)
+  stopSharedProducer()
   speech.reset()
   board.clear()
   closeVoiceFeed?.()
@@ -340,7 +411,8 @@ onBeforeUnmount(() => {
     <main :class="marginOpen ? 'lg:pr-80' : ''">
       <div v-if="!scenes.length" class="flex min-h-dvh flex-col items-center justify-center gap-3 px-6 text-center" data-empty>
         <h1 class="text-3xl font-semibold tracking-tight text-fg-faint">outdraw</h1>
-        <p class="text-xs text-fg-faint"><kbd>/</kbd> escribir · <kbd>M</kbd> micro · <kbd>H</kbd> controles</p>
+        <p v-if="harness === 'discord'" class="text-xs text-fg-faint">Esperando la conversación…</p>
+        <p v-else class="text-xs text-fg-faint"><kbd>/</kbd> escribir · <kbd>M</kbd> micro · <kbd>H</kbd> controles</p>
       </div>
       <component :is="activeLayoutComponent" v-else :scenes="scenes">
         <template #default="{ scene }">
@@ -403,7 +475,7 @@ onBeforeUnmount(() => {
       </p>
     </div>
 
-    <RevealDock side="bottom" :pinned="chromePinned" @tap-edge="chromePinned = !chromePinned">
+    <RevealDock v-if="harness !== 'discord'" side="bottom" :pinned="chromePinned" @tap-edge="chromePinned = !chromePinned">
       <div class="flex w-[min(40rem,calc(100vw-20px))] items-center gap-1.5 rounded-2xl bg-bg-subtle/95 p-1.5 text-xs shadow-lg backdrop-blur">
         <input
           ref="draftEl"

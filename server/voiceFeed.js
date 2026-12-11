@@ -1,11 +1,13 @@
 /**
  * One-way live feed of call transcripts to the board (Server-Sent Events), plus the check that
  * decides who may listen: requests from this machine, or Discord users who are in the call.
- * It is not a shared room: each board reads the feed and builds its own scenes.
+ * One server serves one configured voice channel. A single connected board produces updates;
+ * other boards receive its latest snapshot over the same authenticated feed.
  */
 import { randomBytes } from 'node:crypto'
 
 const TICKET_TTL_MS = 6 * 60 * 60 * 1000
+const BOARD_IDLE_TTL_MS = 5 * 60 * 1000
 const LOOPBACK_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/
 const LOOPBACK_IP = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
 
@@ -19,14 +21,27 @@ export function isLocalRequest(headers = {}) {
   return list(headers['x-forwarded-for']).every((ip) => LOOPBACK_IP.has(ip))
 }
 
-export function createVoiceFeed({ now = () => Date.now() } = {}) {
+export function createVoiceFeed({ now = () => Date.now(), boardIdleTtlMs = BOARD_IDLE_TTL_MS } = {}) {
   const clients = new Set()
   const tickets = new Map()
+  let leader = null
+  let scenes = []
+  let completedScenes = []
+  let idleTimer = null
+
+  const send = (res, event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
+  const elect = () => {
+    leader = [...clients].find((client) => client.shared) || null
+    if (leader) {
+      leader.key = randomBytes(24).toString('base64url')
+      send(leader.res, 'board-role', { leader: true, key: leader.key })
+    }
+  }
 
   return {
     publish(event, data) {
       const frame = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
-      for (const res of clients) res.write(frame)
+      for (const client of clients) client.res.write(frame)
     },
     issueTicket() {
       const ticket = randomBytes(24).toString('base64url')
@@ -37,19 +52,52 @@ export function createVoiceFeed({ now = () => Date.now() } = {}) {
       return isLocalRequest(headers) || (tickets.get(String(ticket || '')) || 0) > now()
     },
     handler(req, res) {
-      if (!this.allows(req.headers, req.query.ticket)) return res.status(403).json({ error: 'feed-forbidden' })
+      const local = LOOPBACK_IP.has(req.socket.remoteAddress) && isLocalRequest(req.headers)
+      if (!local && (tickets.get(String(req.query.ticket || '')) || 0) <= now()) return res.status(403).json({ error: 'feed-forbidden' })
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Cache-Control': 'no-cache',
         Connection: 'keep-alive',
       })
       res.write('event: ready\ndata: {}\n\n')
-      clients.add(res)
+      const client = { res, shared: req.query.shared === '1', key: null }
+      clients.add(client)
+      if (client.shared) {
+        clearTimeout(idleTimer)
+        send(res, 'board-snapshot', { scenes })
+        if (!leader) elect()
+        else if (leader !== client) send(res, 'board-role', { leader: false })
+      }
       const heartbeat = setInterval(() => res.write(': ping\n\n'), 25000)
       req.on('close', () => {
         clearInterval(heartbeat)
-        clients.delete(res)
+        clients.delete(client)
+        if (leader === client) {
+          leader = null
+          scenes = completedScenes
+          for (const other of clients) if (other.shared) send(other.res, 'board-snapshot', { scenes })
+          elect()
+        }
+        if (client.shared && ![...clients].some((other) => other.shared)) {
+          idleTimer = setTimeout(() => { scenes = []; completedScenes = [] }, boardIdleTtlMs)
+          idleTimer.unref?.()
+        }
       })
+    },
+    boardHandler(req, res) {
+      const local = LOOPBACK_IP.has(req.socket.remoteAddress) && isLocalRequest(req.headers)
+      const ticket = String(req.get('x-outdraw-ticket') || '')
+      if (!local && (tickets.get(ticket) || 0) <= now()) return res.status(403).json({ error: 'feed-forbidden' })
+      if (!leader || req.get('x-outdraw-leader') !== leader.key) return res.status(403).json({ error: 'not-board-producer' })
+      const next = req.body?.scenes
+      if (!Array.isArray(next) || next.length > 100 || next.some((s) => !s || typeof s.id !== 'string' || typeof s.code !== 'string' || !Array.isArray(s.packs) || typeof s.mode !== 'string' || typeof s.prompt !== 'string' || typeof s.streaming !== 'boolean')) {
+        return res.status(400).json({ error: 'invalid-board' })
+      }
+      scenes = next.map(({ id, code, packs, mode, prompt, streaming }) => ({ id, code, packs, mode, prompt, streaming }))
+      const old = new Map(completedScenes.map((scene) => [scene.id, scene]))
+      completedScenes = scenes.map((scene) => scene.streaming ? old.get(scene.id) : scene).filter(Boolean)
+      for (const client of clients) if (client.shared && client !== leader) send(client.res, 'board-snapshot', { scenes })
+      res.status(204).end()
     },
     size: () => clients.size,
   }

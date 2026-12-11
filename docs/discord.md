@@ -11,9 +11,15 @@ voice channel ──Opus per speaker──▶ bot (server/discordVoice.js)
                   board: speech buffer → /api/gate → /api/board/stream
 ```
 
-Each open board reads the feed and builds its own scenes. There is no shared room state.
+The first connected board generates scenes from the call. The server sends its updates to the
+other boards and supplies the latest snapshot to new or reconnecting participants. If the
+generating board disconnects, another connected board takes over. The snapshot lives in server
+memory, is lost on restart, and is cleared five minutes after the last board disconnects. This is
+one shared board per configured voice channel; editing and poll votes are not synchronized.
 
-> **Verified so far:** the whole path with a fake voice connection carrying real Opus-encoded speech from two simultaneous speakers, plus the Activity handshake with a mocked SDK (`tests/discord.test.mjs`). It has **not** been connected to Discord yet.
+> **Verified so far:** the voice path with a fake connection, a mocked Activity handshake, and
+> shared-board snapshots and producer handover with multiple simulated clients
+> (`tests/discord.test.mjs`). It has **not** been connected to Discord yet.
 
 ## 1. Create the application
 

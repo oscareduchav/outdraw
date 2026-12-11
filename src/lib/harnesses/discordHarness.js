@@ -77,11 +77,18 @@ export function subscribeVoiceFeed({
   ticket = null,
   onTranscript,
   onSpeaking,
+  onBoardSnapshot,
+  onBoardRole,
+  onDisconnect,
   EventSourceImpl = globalThis.EventSource,
 } = {}) {
-  const query = ticket ? `?ticket=${encodeURIComponent(ticket)}` : ''
-  const source = new EventSourceImpl(`/api/voice/feed${query}`)
+  const query = new URLSearchParams({ shared: '1' })
+  if (ticket) query.set('ticket', ticket)
+  const source = new EventSourceImpl(`/api/voice/feed?${query}`)
   source.addEventListener('speaking', (e) => onSpeaking?.(JSON.parse(e.data)))
   source.addEventListener('transcript', (e) => onTranscript?.(JSON.parse(e.data)))
+  source.addEventListener('board-snapshot', (e) => onBoardSnapshot?.(JSON.parse(e.data)))
+  source.addEventListener('board-role', (e) => onBoardRole?.(JSON.parse(e.data)))
+  source.addEventListener('error', () => onDisconnect?.())
   return () => source.close()
 }
