@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>outdraw — draft A2: scroll</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Caveat:wght@500;700&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/roughjs@4.6.6/bundled/rough.js"></script>
+<style>
+  :root { --paper:#f8f7f4; --paper2:#efeee9; --ink:#1d1d1b; --soft:#52524c; --faint:#a4a499; --night:#0d0d0c; --chalk:#f5f4f0; }
+  * { box-sizing:border-box; margin:0; }
+  html { scroll-behavior:smooth; }
+  body { background:var(--paper); color:var(--ink); font:500 18px/1.5 "Inter Tight", system-ui, sans-serif; overflow-x:hidden; }
+  .wrap { width:min(1240px, 100% - 48px); margin-inline:auto; }
+  .hand { font-family:"Caveat", cursive; font-weight:600; }
+  .mono { font:500 13px/1.4 ui-monospace, monospace; color:var(--faint); }
+  svg.marks { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
+  .note { position:absolute; font-size:30px; line-height:1.05; white-space:nowrap; opacity:0; transition:opacity .4s; }
+  .note.on { opacity:1; }
+
+  header { display:flex; justify-content:space-between; align-items:center; padding:28px 0; }
+  .brand { font-weight:800; font-size:22px; letter-spacing:-.03em; color:inherit; text-decoration:none; }
+  nav a { color:var(--soft); text-decoration:none; margin-left:28px; font-size:16px; }
+
+  /* 1 · hero */
+  .hero { min-height:calc(100vh - 90px); display:flex; flex-direction:column; justify-content:center; padding-bottom:6vh; }
+  .hero .marked { position:relative; }
+  h1 { font-size:clamp(56px, 10.4vw, 158px); line-height:.92; letter-spacing:-.055em; font-weight:800; }
+  h1 .w { display:inline-block; }
+  .hero-foot { display:flex; justify-content:space-between; align-items:end; gap:40px; margin-top:10vh; }
+  .hero-foot p { max-width:430px; font-size:21px; color:var(--soft); }
+  .scroll-hint { font-size:28px; color:var(--soft); }
+
+  /* 2 · one sentence, pinned, read at the pace of speech */
+  .said { height:520vh; background:var(--night); color:var(--chalk); }
+  .said .stick { position:sticky; top:0; height:100vh; display:grid; grid-template-rows:auto auto 1fr; padding:12vh 0 6vh; }
+  .said .who { font-size:30px; color:#8e8e85; margin-bottom:22px; }
+  .said .line { position:relative; font-size:clamp(34px, 4.6vw, 68px); line-height:1.2; letter-spacing:-.035em; font-weight:700; max-width:1100px; }
+  .said .line .w { opacity:.12; transition:opacity .18s; }
+  .said .line .w.on { opacity:1; }
+  .said .board { position:relative; margin-top:3vh; }
+  .said .board svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .said .cap { position:absolute; right:0; bottom:0; }
+
+  /* 3 · same voice, different rooms: horizontal */
+  .rooms { height:600vh; }
+  .rooms .stick { position:sticky; top:0; height:100vh; overflow:hidden; display:flex; flex-direction:column; }
+  .rooms .head { padding:9vh 0 0; display:flex; justify-content:space-between; align-items:end; gap:30px; }
+  .rooms h2 { font-size:clamp(40px, 5.4vw, 84px); line-height:.95; letter-spacing:-.05em; font-weight:800; }
+  .rooms .count { font-size:30px; color:var(--soft); }
+  .track { display:flex; gap:16vw; padding:7vh 0 0 max(24px, calc((100vw - 1240px)/2)); will-change:transform; flex:1; }
+  .room { flex:none; width:min(1040px, 84vw); display:grid; grid-template-columns:1fr 1.1fr; gap:70px; align-items:start; }
+  .room .where { font-size:34px; color:var(--soft); }
+  .room q { display:block; font-size:clamp(26px, 2.5vw, 38px); line-height:1.2; letter-spacing:-.03em; font-weight:700; margin-top:10px; quotes:"“" "”"; }
+  .room .block { margin-top:26px; }
+  .room .out { position:relative; min-height:360px; }
+  .room .out svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+
+  .receipt { width:300px; background:#fff; padding:26px 24px 30px; font:500 15px/1.7 ui-monospace, monospace; color:var(--ink); transform:rotate(-2deg);
+    box-shadow:0 1px 0 #e0ded6, 0 12px 30px -18px #0003; }
+  .receipt h4 { font:inherit; text-align:center; margin-bottom:12px; }
+  .receipt div { display:flex; justify-content:space-between; gap:20px; }
+  .receipt .tot { border-top:1px dashed var(--faint); margin-top:12px; padding-top:10px; font-weight:700; }
+  .tiers { width:100%; max-width:380px; font-size:17px; }
+  .tiers div { display:grid; grid-template-columns:52px 1fr; align-items:stretch; margin-bottom:6px; }
+  .tiers b { display:grid; place-items:center; font:800 24px "Inter Tight"; background:var(--ink); color:var(--paper); }
+  .tiers div:nth-child(2) b { background:#3f3f3b } .tiers div:nth-child(3) b { background:#6c6c63 } .tiers div:nth-child(4) b { background:#a4a499 }
+  .tiers span { background:var(--paper2); padding:12px 16px; }
+
+  /* 4 · how it works: one drawing that builds with the scroll */
+  .how { background:var(--paper2); padding:22vh 0 18vh; }
+  .how h2 { font-size:clamp(40px, 5.6vw, 88px); line-height:.95; letter-spacing:-.05em; font-weight:800; max-width:900px; }
+  .flow { position:relative; height:440px; margin-top:8vh; }
+  .flow .step { position:absolute; width:27%; }
+  .flow .step .hand { font-size:40px; display:block; line-height:1; }
+  .flow .step p { color:var(--soft); font-size:18px; margin-top:12px; max-width:300px; }
+
+  /* 5 · close */
+  .close { padding:26vh 0 14vh; text-align:center; }
+  .close .marked { position:relative; display:inline-block; }
+  .close h2 { font-size:clamp(60px, 11vw, 170px); line-height:.9; letter-spacing:-.06em; font-weight:800; }
+  .close p { color:var(--soft); font-size:21px; margin:6vh auto 3vh; max-width:520px; }
+  pre { display:inline-block; text-align:left; font:500 17px/1.8 ui-monospace, monospace; background:var(--paper2); padding:20px 28px; border-radius:6px; }
+  pre i { color:var(--faint); font-style:normal; }
+  footer { padding:40px 0 44px; display:flex; justify-content:space-between; color:var(--faint); font-size:15px; }
+
+  @media (max-width:760px) {
+    .room { grid-template-columns:1fr; gap:10px } .room .out { min-height:300px }
+    .flow { height:auto } .flow .step { position:static; width:auto; margin-bottom:30px }
+    .hero-foot { flex-direction:column; align-items:start } .note { font-size:22px }
+  }
+  @media (prefers-reduced-motion: reduce) { .said, .rooms { height:auto } .said .stick, .rooms .stick { position:static; height:auto } .track { flex-direction:column; transform:none !important } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header><a class="brand" href="#">outdraw</a><nav><a href="#rooms">Where it works</a><a href="#start">Run it</a></nav></header>
+  <section class="hero">
+    <div class="marked" id="hero">
+      <h1><span class="w">Talk</span> <span class="w">it</span> <span class="w" id="h-through">through.</span><br><span class="w">We'll</span> <span class="w" id="h-draw">draw</span> <span class="w">what</span> <span class="w">you</span> <span class="w" id="h-mean">mean.</span></h1>
+      <svg class="marks"></svg>
+      <span class="note hand" id="n1">the messy part<br>is fine</span>
+      <span class="note hand" id="n2">as you speak</span>
+    </div>
+    <div class="hero-foot">
+      <p>Outdraw listens to a class, a call or a pitch and draws a board that grows with the conversation.</p>
+      <span class="scroll-hint hand">keep scrolling, slowly ↓</span>
+    </div>
+  </section>
+</div>
+
+<section class="said" id="said" aria-label="Illustrated example: one sentence, spoken, becomes a small diagram">
+  <div class="stick wrap">
+    <p class="who hand">someone on a call, explaining a bot</p>
+    <p class="line" id="line"></p>
+    <div class="board" id="sboard"><svg></svg><span class="cap mono">illustrated example</span></div>
+  </div>
+</section>
+
+<section class="rooms" id="rooms">
+  <div class="stick">
+    <div class="head wrap"><h2>Same voice.<br>Different rooms.</h2><span class="count hand" id="count">1 / 5</span></div>
+    <div class="track" id="track">
+
+      <article class="room">
+        <div><span class="where hand">a biology class</span><q>so plants take light and water, and that becomes sugar, basically</q><p class="block mono">SketchDiagram</p></div>
+        <div class="out" data-draw="plant"><svg></svg></div>
+      </article>
+
+      <article class="room">
+        <div><span class="where hand">friends on discord</span><q>ok who owes what from saturday, because i'm not paying the uber again</q><p class="block mono">ThermalReceipt · gen-z voice</p></div>
+        <div class="out"><div class="receipt"><h4>saturday. the damage</h4><div><span>pizza, split 4</span><span>9.50</span></div><div><span>uber you "would pay"</span><span>12.00</span></div><div><span>the "one" drink</span><span>21.00</span></div><div class="tot"><span>you owe marta</span><span>42.50</span></div></div></div>
+      </article>
+
+      <article class="room">
+        <div><span class="where hand">the night before the exam</span><q>rank what we still have to study by how cooked we are</q><p class="block mono">TierList · gen-z voice</p></div>
+        <div class="out"><div class="tiers"><div><b>S</b><span>past papers. only hope</span></div><div><b>A</b><span>lecture slides</span></div><div><b>B</b><span>the group notes</span></div><div><b>F</b><span>the 400-page pdf. no</span></div></div></div>
+      </article>
+
+      <article class="room">
+        <div><span class="where hand">a team call</span><q>build passed, tests passed, and then the deploy just dies</q><p class="block mono">Steps</p></div>
+        <div class="out" data-draw="deploy"><svg></svg></div>
+      </article>
+
+      <article class="room">
+        <div><span class="where hand">a pitch</span><q>we went from forty users in june to three hundred now</q><p class="block mono">Chart</p></div>
+        <div class="out" data-draw="chart"><svg></svg></div>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<section class="how" id="how">
+  <div class="wrap">
+    <h2>One person shares the screen. Everyone sees the idea.</h2>
+    <div class="flow" id="flow">
+      <svg class="marks"></svg>
+      <div class="step" style="left:0; top:40px"><span class="hand">you talk</span><p>No prompt box. Explain it the way you already would.</p></div>
+      <div class="step" style="left:36%; top:200px"><span class="hand">it waits…</span><p>A small local model holds back until a thought lands, and notices when the topic changes.</p></div>
+      <div class="step" style="left:72%; top:40px"><span class="hand">the board grows</span><p>OpenUI renders steps, sketches, tables or a meme, and keeps what was already there.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="close wrap" id="start">
+  <div class="marked" id="closeMarks"><h2 id="closeT">Start with<br>a sentence.</h2><svg class="marks"></svg></div>
+  <p>Outdraw is a working prototype. Run it locally and try it with your own voice.</p>
+  <pre><i>$</i> npm install
+<i>$</i> npm run dev</pre>
+</section>
+<footer class="wrap"><span>outdraw · built for Burn the Chat</span><span>Draft A2 · examples are illustrations</span></footer>
+
+<script>
+const INK = '#1d1d1b', CHALK = '#f5f4f0', NS = 'http://www.w3.org/2000/svg';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const o = (seed, w = 3, stroke = INK) => ({ stroke, strokeWidth:w, roughness:1.6, bowing:1.4, seed });
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const G = (...kids) => { const g = document.createElementNS(NS, 'g'); kids.forEach(k => g.appendChild(k)); return g; };
+function box(el, host) { const a = el.getBoundingClientRect(), b = host.getBoundingClientRect(); return { x:a.left-b.left, y:a.top-b.top, w:a.width, h:a.height }; }
+function arrow(rc, a, b, bend = .25, opt) {
+  const mx = (a[0]+b[0])/2 - (b[1]-a[1])*bend, my = (a[1]+b[1])/2 + (b[0]-a[0])*bend, ang = Math.atan2(b[1]-my, b[0]-mx), s = 16;
+  return G(rc.curve([a,[mx,my],b], opt), rc.linearPath([[b[0]-s*Math.cos(ang-.45), b[1]-s*Math.sin(ang-.45)], b, [b[0]-s*Math.cos(ang+.45), b[1]-s*Math.sin(ang+.45)]], opt));
+}
+function text(x, y, s, size = 32, fill = INK, anchor = 'middle') {
+  const t = document.createElementNS(NS, 'text'); Object.assign(t.style, { font:`600 ${size}px Caveat`, fill });
+  t.setAttribute('x', x); t.setAttribute('y', y); t.setAttribute('text-anchor', anchor); t.setAttribute('dominant-baseline', 'middle'); t.textContent = s; return t;
+}
+/* A drawable: element + set(t) that reveals it from 0 to 1 */
+function drawable(el) {
+  const paths = [...el.querySelectorAll('path')].map(p => [p, p.getTotalLength()]), texts = [...el.querySelectorAll('text')];
+  const set = t => { paths.forEach(([p, L]) => { p.style.strokeDasharray = L; p.style.strokeDashoffset = L * (1 - clamp(t)); }); texts.forEach(x => x.style.opacity = t > .6 ? 1 : 0); };
+  return { el, set };
+}
+function timed(d, delay, dur = 650) { if (reduce) return d.set(1); const t0 = performance.now() + delay; d.set(0);
+  const f = now => { const t = clamp((now - t0) / dur); d.set(1 - Math.pow(1 - t, 3)); if (t < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+
+/* 1 · hero, plays once on load */
+function hero() {
+  const host = document.getElementById('hero'), svg = host.querySelector('svg'); svg.innerHTML = ''; const rc = rough.svg(svg);
+  const th = box(host.querySelector('#h-through'), host), dr = box(host.querySelector('#h-draw'), host), me = box(host.querySelector('#h-mean'), host);
+  const n1 = document.getElementById('n1'), n2 = document.getElementById('n2');
+  n1.style.left = th.x + th.w*.62 + 'px'; n1.style.top = th.y - 70 + 'px'; n2.style.left = me.x + me.w + 30 + 'px'; n2.style.top = me.y + me.h*.25 + 'px';
+  const y = dr.y + dr.h*.93;
+  const parts = [
+    rc.ellipse(th.x + th.w/2, th.y + th.h*.52, th.w*1.12, th.h*1.05, o(3)),
+    arrow(rc, [th.x + th.w*.6, th.y - 14], [th.x + th.w*.55, th.y + 6], -.3, o(4, 2.4)),
+    rc.curve([[dr.x, y+4],[dr.x+dr.w*.3, y-6],[dr.x+dr.w*.6, y+8],[dr.x+dr.w, y-2]], o(7, 4)),
+    rc.rectangle(me.x - 14, me.y + 6, me.w + 26, me.h - 4, o(9)),
+  ];
+  parts.forEach((p, i) => { svg.appendChild(p); timed(drawable(p), 500 + i * 600); });
+  setTimeout(() => n1.classList.add('on'), reduce ? 0 : 1500); setTimeout(() => n2.classList.add('on'), reduce ? 0 : 2700);
+}
+
+/* 2 · the pinned sentence. Each word costs 1 unit of scroll; marks and nodes cost more, so reading pauses on them. */
+const words = 'so the bot reads the error, decides what to change, and then it just tries again'.split(' ');
+const line = document.getElementById('line');
+line.innerHTML = words.map((w, i) => `<span class="w" data-i="${i}">${w}</span>`).join(' ');
+const Wd = i => line.querySelector(`[data-i="${i}"]`);
+let saidTL = [], saidUnits = 1;
+function buildSaid() {
+  const lineSvg = document.createElementNS(NS, 'svg'); lineSvg.setAttribute('class', 'marks'); line.querySelector('svg')?.remove(); line.appendChild(lineSvg);
+  const bh = document.getElementById('sboard'), bsvg = bh.querySelector('svg'); bsvg.innerHTML = '';
+  const rl = rough.svg(lineSvg), rb = rough.svg(bsvg), C = (s, w = 2.8) => o(s, w, CHALK);
+  const B = i => box(Wd(i), line), W = bh.clientWidth, H = bh.clientHeight;
+  const node = (x, y, label, seed) => { const w = label.length * 15 + 60; return G(rb.ellipse(x, y, w, 76, C(seed)), text(x, y + 2, label, 36, CHALK)); };
+  const nx = [W * .14, W * .5, W * .84], ny = [H * .32, H * .62, H * .32];
+  const r = B(3), e = B(5), t1 = B(14), t2 = B(15);
+  const steps = [
+    { at:6,  hold:4, el: rl.ellipse((r.x + e.x + e.w)/2, r.y + r.h/2, (e.x + e.w - r.x) * 1.1, r.h * 1.2, C(11)) },
+    { at:6,  hold:4, el: node(nx[0], ny[0], 'reads the error', 31), board:true },
+    { at:10, hold:3, el: G(...[6,7,8,9].map(i => { const b = B(i); return rl.line(b.x - 2, b.y + b.h*.96, b.x + b.w + 4, b.y + b.h*.93, C(12 + i, 3)); })) },
+    { at:10, hold:4, el: G(arrow(rb, [nx[0] + 120, ny[0] + 20], [nx[1] - 110, ny[1] - 10], -.2, C(41, 2.4)), node(nx[1], ny[1], 'decides', 32)), board:true },
+    { at:15, hold:3, el: G(...[t1, t2].map((b, j) => rl.ellipse(b.x + b.w/2, b.y + b.h/2, b.w * 1.2, b.h * 1.2, C(14 + j)))) },
+    { at:15, hold:5, el: G(arrow(rb, [nx[1] + 90, ny[1] - 10], [nx[2] - 110, ny[2] + 20], -.2, C(42, 2.4)), node(nx[2], ny[2], 'tries again', 33),
+                           arrow(rb, [nx[2] - 40, ny[2] - 46], [nx[0] + 40, ny[0] - 46], .18, C(43, 2.2)), text(W * .5, ny[0] - 120, 'and loops back', 30, '#8e8e85')), board:true },
+  ];
+  // timeline in units: words one by one, with holds inserted where a step starts
+  saidTL = []; let u = 0, wi = 0;
+  const byAt = {}; steps.forEach(s => (byAt[s.at] ||= []).push(s));
+  for (wi = 0; wi < words.length; wi++) {
+    saidTL.push({ kind:'word', i:wi, start:u }); u += 1;
+    if (byAt[wi]) { const hold = Math.max(...byAt[wi].map(s => s.hold)); byAt[wi].forEach(s => { (s.board ? bsvg : lineSvg).appendChild(s.el); saidTL.push({ kind:'draw', d:drawable(s.el), start:u, len:s.hold }); }); u += hold; }
+  }
+  saidUnits = u + 3; // a last pause to look at the board
+}
+function scrubSaid() {
+  const s = document.getElementById('said'), r = s.getBoundingClientRect();
+  const p = reduce ? 1 : clamp(-r.top / (r.height - innerHeight)), u = p * saidUnits;
+  saidTL.forEach(e => e.kind === 'word' ? Wd(e.i).classList.toggle('on', u >= e.start) : e.d.set((u - e.start) / e.len));
+}
+
+/* 3 · rooms: vertical scroll moves the track sideways; each drawing builds as its room arrives */
+const roomDraws = [];
+function buildRooms() {
+  roomDraws.length = 0;
+  document.querySelectorAll('.out[data-draw]').forEach(out => {
+    const svg = out.querySelector('svg'); svg.innerHTML = ''; const rc = rough.svg(svg), W = out.clientWidth, H = out.clientHeight, k = [...document.querySelectorAll('.room')].indexOf(out.closest('.room'));
+    let el;
+    if (out.dataset.draw === 'plant') el = G(
+      rc.ellipse(W*.18, H*.2, 140, 70, o(51)), text(W*.18, H*.2, 'light', 34),
+      rc.ellipse(W*.18, H*.72, 140, 70, o(52)), text(W*.18, H*.72, 'water', 34),
+      rc.rectangle(W*.62, H*.38, 170, 80, o(53)), text(W*.62 + 85, H*.38 + 40, 'sugar', 38),
+      arrow(rc, [W*.18 + 75, H*.22], [W*.62 - 6, H*.45], -.15, o(54, 2.4)), arrow(rc, [W*.18 + 75, H*.7], [W*.62 - 6, H*.56], .15, o(55, 2.4)),
+      text(W*.62 + 85, H*.38 + 120, 'photosynthesis, basically', 26, '#6c6c63'));
+    if (out.dataset.draw === 'deploy') el = G(...['build', 'tests', 'deploy'].flatMap((s, i) => {
+      const y = 50 + i * 100, ok = i < 2;
+      return [text(70, y, s, 36, INK, 'start'), ok ? rc.linearPath([[16, y], [28, y + 14], [50, y - 14]], o(60 + i, 3)) : G(rc.line(16, y - 14, 46, y + 14, o(63, 3)), rc.line(46, y - 14, 16, y + 14, o(64, 3))),
+        ...(i < 2 ? [rc.line(32, y + 26, 32, y + 74, o(65 + i, 2))] : [])];
+    }), rc.ellipse(330, 250, 260, 80, o(70, 2.4)), text(330, 252, 'the log says why', 30), arrow(rc, [196, 254], [160, 252], .3, o(71, 2.2)));
+    if (out.dataset.draw === 'chart') { const x0 = 30, y0 = H - 50, w = W - 70, h = H - 110;
+      el = G(rc.line(x0, y0, x0 + w, y0, o(80, 2)), rc.line(x0, y0, x0, y0 - h, o(81, 2)),
+        rc.curve([[x0, y0 - h*.12], [x0 + w*.3, y0 - h*.16], [x0 + w*.55, y0 - h*.38], [x0 + w*.8, y0 - h*.7], [x0 + w, y0 - h*.95]], o(82, 4)),
+        text(x0 + 10, y0 - h*.12 - 30, '40', 32, INK, 'start'), text(x0 + w - 10, y0 - h*.95 + 6, '300', 40, INK, 'end'),
+        text(x0, y0 + 28, 'june', 26, '#6c6c63', 'start'), text(x0 + w, y0 + 28, 'now', 26, '#6c6c63', 'end')); }
+    svg.appendChild(el); roomDraws.push({ k, d:drawable(el) });
+  });
+}
+function scrubRooms() {
+  const s = document.getElementById('rooms'), r = s.getBoundingClientRect(), track = document.getElementById('track'), n = 5;
+  if (reduce) { roomDraws.forEach(x => x.d.set(1)); return; }
+  const p = clamp(-r.top / (r.height - innerHeight)), max = track.scrollWidth - innerWidth + 48;
+  track.style.transform = `translateX(${-p * max}px)`;
+  const f = p * (n - 1);
+  document.getElementById('count').textContent = `${Math.min(n, Math.round(f) + 1)} / ${n}`;
+  roomDraws.forEach(x => x.d.set((f - x.k + .9) / .7));
+}
+
+/* 4 · how: the line between the three steps draws as the section passes */
+let howD;
+function buildHow() {
+  const host = document.getElementById('flow'), svg = host.querySelector('svg'); svg.innerHTML = '';
+  if (innerWidth < 760) return howD = null;
+  const rc = rough.svg(svg), st = [...host.querySelectorAll('.step')].map(s => box(s, host));
+  const el = G(arrow(rc, [st[0].x + 180, st[0].y + 20], [st[1].x - 14, st[1].y + 20], -.3, o(90, 2.4)),
+               G(...[0,1,2].map(i => rc.circle(st[1].x + 150 + i * 16, st[1].y + 26, 4, { ...o(91 + i, 2), fill:INK, fillStyle:'solid' }))),
+               arrow(rc, [st[1].x + 230, st[1].y + 20], [st[2].x - 14, st[2].y + 20], -.3, o(95, 2.4)));
+  svg.appendChild(el); howD = drawable(el);
+}
+function scrubHow() { if (!howD) return; const r = document.getElementById('flow').getBoundingClientRect(); howD.set(reduce ? 1 : (innerHeight * .85 - r.top) / (r.height + innerHeight * .2)); }
+
+/* 5 · close: an underline that follows the scroll */
+let closeD;
+function buildClose() {
+  const host = document.getElementById('closeMarks'), svg = host.querySelector('svg'); svg.innerHTML = '';
+  const rc = rough.svg(svg), h = box(document.getElementById('closeT'), host), y = h.y + h.h + 10;
+  const el = rc.curve([[h.x + h.w*.25, y], [h.x + h.w*.5, y - 12], [h.x + h.w*.95, y + 4]], o(99, 5)); svg.appendChild(el); closeD = drawable(el);
+}
+function scrubClose() { const r = document.getElementById('closeMarks').getBoundingClientRect(); closeD?.set(reduce ? 1 : (innerHeight * .8 - r.top) / (innerHeight * .4)); }
+
+function build() { buildSaid(); buildRooms(); buildHow(); buildClose(); frame(); }
+function frame() { scrubSaid(); scrubRooms(); scrubHow(); scrubClose(); }
+document.fonts.ready.then(() => {
+  hero(); build();
+  let raf; addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }, { passive:true });
+  let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { hero(); build(); }, 150); });
+});
+</script>
+</body>
+</html>

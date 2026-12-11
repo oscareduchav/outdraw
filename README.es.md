@@ -1,15 +1,31 @@
+<p align="center">
+  <img src="assets/logo.svg" alt="outdraw" width="104">
+</p>
+
 <h1 align="center">outdraw</h1>
 
 <p align="center">
-  <strong>outdraw convierte voz en directo, llamadas de Discord y flujos de agentes en pizarras OpenUI compartidas para visualizar y enseñar sin depender de un chat.</strong>
+  <strong>outdraw convierte una conversación en una pizarra que se dibuja sola mientras la gente habla.</strong>
 </p>
 
 <p align="center">
-  Para clases, llamadas con amigos en Discord, presentaciones en directo o cualquier sesión donde cambias el harness de entrada sobre el mismo lienzo.
+  Para una clase, una llamada de Discord con amigos o una presentación en directo. Hecho para Burn the Chat.
 </p>
 
 <p align="center">
-  <a href="#arrancar-en-local">Arrancar en local</a> · <a href="README.md">English</a> · <a href="docs/packs.md">Packs UI</a> · <a href="ROADMAP.md">Roadmap</a>
+  <a href="docs/packs.md"><img src="https://img.shields.io/badge/Docs-Leer-1d1d1b?style=flat-square&logo=readthedocs&logoColor=white" alt="Documentación"></a>
+  <a href="ROADMAP.md"><img src="https://img.shields.io/badge/Roadmap-Estado-1d1d1b?style=flat-square&logo=githubprojects&logoColor=white" alt="Roadmap"></a>
+  <a href="https://www.burnthechat.com"><img src="https://img.shields.io/badge/Burn%20the%20Chat-Track%203-1d1d1b?style=flat-square&logo=fireship&logoColor=white" alt="Burn the Chat, track 3"></a>
+</p>
+
+<p align="center">
+  <a href="#arrancar-en-local">Arrancar en local</a> ·
+  <a href="apps/landing">Landing</a> ·
+  <a href="README.md">English</a>
+</p>
+
+<p align="center">
+  <img src="assets/readme/said.png" alt="Una frase hablada sobre un bot, con palabras rodeadas y subrayadas, y debajo un diagrama que une reads the error, decides y tries again" width="100%">
 </p>
 
 > **Estado: prototipo funcional.** La web, la generación de pizarras con un LLM real, los modelos ONNX locales y el micro del navegador funcionan hoy. El bot de Discord solo se ha probado contra una conexión de voz simulada y el notebook de entrenamiento del gate solo se ha ejecutado en su modo de prueba reducido.
@@ -19,6 +35,11 @@
 Casi toda la interfaz generativa vive en un hilo de mensajes. Cuando alguien explica algo en clase, o un grupo lo discute en una llamada, el hilo entierra la estructura de lo que se está diciendo. outdraw cambia el hilo por una sola pizarra que dibuja lo que dices mientras lo dices.
 
 En reposo la pantalla enseña la explicación y nada más. Los controles aparecen cuando te acercas a un borde.
+
+<p align="center">
+  <img src="assets/readme/rooms.png" alt="Ilustración de una llamada de Discord donde la pizarra enseña un ticket de quién debe qué" width="100%">
+  <br><sub>Ilustración de la landing: la misma voz en una llamada de Discord.</sub>
+</p>
 
 ## Cómo funciona
 
@@ -42,49 +63,23 @@ En reposo la pantalla enseña la explicación y nada más. Los controles aparece
 
 ## Arrancar en local
 
-Necesita Node 22.12 o posterior.
+Necesita Node 22.12 o superior.
 
 ```bash
 npm install
-npm run models:download   # opcional, unos 220 MB: cambio de tema, memes y fin de turno
-cp .env.example .env      # opcional: sin LLM_API_KEY se usa el generador local
-npm run dev
+npm run dev            # app en http://localhost:5173, API en 127.0.0.1:3001
+npm run dev:landing    # landing en el puerto 5174
 ```
 
-Abre `http://localhost:5173`. La API escucha en `127.0.0.1:3001`.
-
-Para la voz, outdraw usa un servidor Whisper en `WHISPER_URL` (no incluido en este repo) que responde a `GET /health` y a `POST /transcribe?lang=es` con `{"text": "..."}`. Si no lo hay, el micro usa el `SpeechRecognition` del navegador.
-El modo de llamada en el navegador necesita Whisper y un navegador que permita compartir el audio de la pestaña elegida.
-
-Sin los modelos descargados todo sigue funcionando: el gate usa sus reglas de texto y los memes se eligen por palabras clave.
-
-## Controles
-
-| Haz esto | Para |
-|---|---|
-| Llevar el ratón al borde superior | Cambiar modo, packs, vista, asiduidad, nivel, harness, micro y tema |
-| Llevar el ratón al borde inferior | Escribir una frase, forzar escena nueva, abrir notas, limpiar |
-| `H` | Fijar u ocultar los controles |
-| `/` | Escribir |
-| `M` / `N` / `T` / `D` | Micro / escena nueva / notas y transcripción / frase de ejemplo |
-| `↑` `↓` | Escena anterior o siguiente |
-
-En pantallas táctiles, toca un borde.
-
-## Verificar
-
-```bash
-npm test             # tests unitarios y de integración; los de modelos se saltan si no están descargados
-npm run build
-npm run gate:eval    # cada decisión del gate sobre las transcripciones de prueba, reglas contra modelos
-```
+Sin clave de API ni los modelos opcionales, outdraw funciona igual con su generador local y sus reglas de texto. La voz, los modelos, los controles y las comprobaciones están en [docs/running.md](docs/running.md) (en inglés).
 
 ## Documentación
 
+- [docs/running.md](docs/running.md): instalación, voz, modelos, controles y comprobaciones.
 - [docs/packs.md](docs/packs.md): todos los componentes de los tres packs, el banco de memes y las imágenes web.
 - [docs/genz-voice.md](docs/genz-voice.md): cómo escribe el pack Gen-Z en español e inglés, con fuentes.
-- [docs/ml-architecture.md](docs/ml-architecture.md): el gate, sus modelos, el comportamiento medido y el entrenamiento.
+- [docs/ml-architecture.md](docs/ml-architecture.md): el gate, sus modelos, su comportamiento medido y el entrenamiento.
 - [docs/discord.md](docs/discord.md): configuración de la Activity y del bot de voz.
+- [docs/visual-inspiration.md](docs/visual-inspiration.md): la investigación visual de la landing y el logo.
 - [docs/DECISIONS.md](docs/DECISIONS.md): decisiones y preguntas abiertas.
-- [docs/prior-art.md](docs/prior-art.md) y [docs/research.md](docs/research.md): investigación previa.
-- [ROADMAP.md](ROADMAP.md): lo hecho y lo siguiente.
+- [ROADMAP.md](ROADMAP.md): qué está hecho y qué viene después.

@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>outdraw — draft A3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Caveat:wght@500;700&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/roughjs@4.6.6/bundled/rough.js"></script>
+<style>
+  :root { --paper:#f8f7f4; --paper2:#efeee9; --ink:#1d1d1b; --soft:#52524c; --faint:#a4a499; --night:#0d0d0c; --chalk:#f5f4f0; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--paper); color:var(--ink); font:500 18px/1.5 "Inter Tight", system-ui, sans-serif; overflow-x:hidden; }
+  .wrap { width:min(1240px, 100% - 48px); margin-inline:auto; }
+  .hand { font-family:"Caveat", cursive; font-weight:600; }
+  .mono { font:500 13px/1.4 ui-monospace, monospace; color:var(--faint); }
+  svg.marks { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
+  .note { position:absolute; font-size:30px; line-height:1.05; white-space:nowrap; opacity:0; transition:opacity .4s; }
+  .note.on { opacity:1; }
+
+  header { display:flex; justify-content:space-between; align-items:center; padding:28px 0; }
+  .brand { font-weight:800; font-size:22px; letter-spacing:-.03em; color:inherit; text-decoration:none; }
+  nav a { color:var(--soft); text-decoration:none; margin-left:28px; font-size:16px; }
+
+  /* hero */
+  .hero { min-height:calc(100vh - 90px); display:flex; flex-direction:column; justify-content:center; padding-bottom:4vh; }
+  .hero .marked { position:relative; }
+  h1 { font-size:clamp(56px, 10.4vw, 158px); line-height:.92; letter-spacing:-.055em; font-weight:800; }
+  h1 .w { display:inline-block; }
+  .hero p { max-width:430px; font-size:21px; color:var(--soft); margin-top:9vh; }
+
+  /* one sentence, pinned, short */
+  .said { height:240vh; background:var(--night); color:var(--chalk); }
+  .said .stick { position:sticky; top:0; height:100vh; display:flex; flex-direction:column; justify-content:center; gap:8vh; }
+  .said .line { position:relative; font-size:clamp(36px, 5.4vw, 84px); line-height:1.12; letter-spacing:-.04em; font-weight:800; max-width:1150px; }
+  .said .line .w { opacity:.1; transition:opacity .15s; }
+  .said .line .w.on { opacity:1; }
+  .said .board { position:relative; height:34vh; }
+  .said .board svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+
+  /* rooms: one at a time, the room's name fills the screen */
+  .rooms { height:360vh; }
+  .rooms .stick { position:sticky; top:0; height:100vh; overflow:hidden; }
+  .room { position:absolute; inset:0; display:grid; grid-template-columns:1fr 1fr; align-content:center; align-items:start; column-gap:4vw;
+    padding:0 max(24px, calc((100vw - 1240px)/2)); visibility:hidden; }
+  .room.on { visibility:visible; }
+  .room > div:first-child { display:contents; }
+  .room .big { grid-column:1 / -1; }
+  .room .big { font-size:clamp(80px, 15vw, 240px); line-height:.86; letter-spacing:-.07em; font-weight:800;
+    clip-path:inset(0 100% 0 0); transition:clip-path .55s cubic-bezier(.7,0,.2,1); }
+  .room.on .big { clip-path:inset(0 0 0 0); }
+  .room q { display:block; font-size:clamp(22px, 2.1vw, 32px); line-height:1.25; letter-spacing:-.025em; font-weight:700; margin-top:4vh; max-width:520px; quotes:"“" "”";
+    opacity:0; transform:translateY(14px); transition:.45s .25s; }
+  .room.on q { opacity:1; transform:none; }
+  .room .out { position:relative; height:min(360px, 40vh); margin-top:3vh; opacity:0; transition:opacity .3s .35s; }
+  .room.on .out { opacity:1; }
+  .room .out svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .room.dark { background:var(--night); color:var(--chalk); }
+  .rooms .tag { position:absolute; left:max(24px, calc((100vw - 1240px)/2)); bottom:5vh; z-index:2; font-size:28px; color:var(--faint); mix-blend-mode:difference; }
+
+  .receipt { width:310px; margin:0 auto; background:#fff; color:var(--ink); padding:26px 24px 30px; font:500 15px/1.75 ui-monospace, monospace; transform:rotate(-3deg); box-shadow:0 18px 40px -22px #0006; }
+  .receipt h4 { font:inherit; text-align:center; margin-bottom:12px; }
+  .receipt div { display:flex; justify-content:space-between; gap:20px; }
+  .receipt .tot { border-top:1px dashed var(--faint); margin-top:12px; padding-top:10px; font-weight:700; }
+  .tiers { max-width:400px; margin:0 auto; font-size:18px; }
+  .tiers div { display:grid; grid-template-columns:56px 1fr; margin-bottom:6px; }
+  .tiers b { display:grid; place-items:center; font:800 26px "Inter Tight"; background:var(--ink); color:var(--paper); }
+  .tiers div:nth-child(2) b { background:#3f3f3b } .tiers div:nth-child(3) b { background:#6c6c63 } .tiers div:nth-child(4) b { background:#a4a499 }
+  .tiers span { background:var(--paper2); padding:13px 16px; }
+
+  /* close, with how it works folded in */
+  .close { padding:22vh 0 12vh; }
+  .close .marked { position:relative; display:inline-block; }
+  .close h2 { font-size:clamp(64px, 12vw, 190px); line-height:.88; letter-spacing:-.065em; font-weight:800; }
+  .close .how { display:flex; gap:5vw; flex-wrap:wrap; margin:10vh 0 6vh; font-size:21px; color:var(--soft); }
+  .close .how b { color:var(--ink); font-weight:700; }
+  pre { display:inline-block; font:500 17px/1.8 ui-monospace, monospace; background:var(--paper2); padding:20px 28px; border-radius:6px; }
+  pre i { color:var(--faint); font-style:normal; }
+
+
+  .foot { background:var(--night); color:var(--chalk); margin-top:6vh; overflow:hidden; }
+  .foot-top { display:flex; justify-content:space-between; gap:30px; flex-wrap:wrap; padding:9vh 0 4vh; color:#8e8e85; font-size:17px; }
+  .foot a { color:var(--chalk); text-decoration:none; }
+  .foot a:hover { text-decoration:underline; text-underline-offset:4px; }
+  .foot nav a { margin-left:28px; }
+  .foot-mark { position:relative; height:21vw; cursor:crosshair; touch-action:none; user-select:none; }
+  .foot-mark span { position:absolute; left:50%; top:-1.5vw; transform:translateX(-50%); font:800 27.5vw/1 "Inter Tight"; letter-spacing:-.075em; white-space:nowrap; }
+  .foot-mark svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; mix-blend-mode:difference; }
+  .foot-mark svg path { fill:none; stroke:var(--chalk); stroke-width:5; stroke-linecap:round; stroke-linejoin:round; transition:opacity 1.2s 1s; }
+  .foot-mark svg path.gone { opacity:0; }
+  .foot-mark em { position:absolute; right:max(24px, calc((100vw - 1240px)/2)); top:-2vh; font-size:28px; font-style:normal; color:#8e8e85; transform:rotate(-4deg); }
+
+  .gh { width:1.15em; height:1.15em; flex:none; }
+  nav a.gh-btn { display:inline-flex; align-items:center; gap:9px; background:var(--ink); color:var(--paper); padding:9px 16px 9px 13px; border-radius:999px; font-weight:600; }
+  nav a.gh-btn:hover { background:#3f3f46; }
+  .get { display:flex; gap:24px; align-items:stretch; flex-wrap:wrap; }
+  .repo { display:flex; align-items:center; gap:22px; padding:18px 28px 18px 22px; background:var(--ink); color:var(--paper); text-decoration:none; border-radius:6px; transition:transform .2s; }
+  .repo:hover { transform:translateY(-3px); }
+  .repo .gh { width:46px; height:46px; }
+  .repo span { display:flex; flex-direction:column; font:500 15px/1.4 ui-monospace, monospace; color:#a8a89f; }
+  .repo b { font:700 24px/1.2 "Inter Tight"; color:var(--paper); letter-spacing:-.02em; }
+  .repo i { font-style:normal; font-size:26px; margin-left:12px; }
+  .foot a.gh-inline { display:inline-flex; align-items:center; gap:8px; }
+  @media (max-width:760px) {
+    .room { grid-template-columns:1fr; align-content:center; gap:2vh } .room .out { height:300px }
+    .note { font-size:22px }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .said, .rooms { height:auto } .said .stick, .rooms .stick { position:static; height:auto }
+    .room { position:static; visibility:visible; min-height:100vh } .room .big, .room q, .room .out { clip-path:none; opacity:1; transform:none }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap" id="top">
+  <header><a class="brand" href="#">outdraw</a><nav><a href="#start">Run it</a><a class="gh-btn" href="https://github.com/JoseEstevez520/outdraw"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a></nav></header>
+  <section class="hero">
+    <div class="marked" id="hero">
+      <h1><span class="w">Talk</span> <span class="w">it</span> <span class="w" id="h-through">through.</span><br><span class="w">We'll</span> <span class="w" id="h-draw">draw</span> <span class="w">what</span> <span class="w">you</span> <span class="w" id="h-mean">mean.</span></h1>
+      <svg class="marks"></svg>
+      <span class="note hand" id="n1">the messy part<br>is fine</span>
+      <span class="note hand" id="n2">as you speak</span>
+    </div>
+    <p>Outdraw listens to a conversation and draws a board that grows with it.</p>
+  </section>
+</div>
+
+<section class="said" id="said" aria-label="Illustrated example: one sentence becomes a small diagram">
+  <div class="stick wrap">
+    <p class="line" id="line"></p>
+    <div class="board" id="sboard"><svg></svg></div>
+  </div>
+</section>
+
+<section class="rooms" id="rooms">
+  <div class="stick">
+    <article class="room" data-draw="plant"><div><div class="big">class.</div><q>so plants take light and water, and that becomes sugar, basically</q></div><div class="out"><svg></svg></div></article>
+    <article class="room dark"><div><div class="big">friends.</div><q>ok who owes what from saturday, i'm not paying the uber again</q></div>
+      <div class="out"><div class="receipt"><h4>saturday. the damage</h4><div><span>pizza, split 4</span><span>9.50</span></div><div><span>uber you "would pay"</span><span>12.00</span></div><div><span>the "one" drink</span><span>21.00</span></div><div class="tot"><span>you owe marta</span><span>42.50</span></div></div></div></article>
+    <article class="room"><div><div class="big">exams.</div><q>rank what we still have to study by how cooked we are</q></div>
+      <div class="out"><div class="tiers"><div><b>S</b><span>past papers. only hope</span></div><div><b>A</b><span>lecture slides</span></div><div><b>B</b><span>the group notes</span></div><div><b>F</b><span>the 400-page pdf. no</span></div></div></div></article>
+    <article class="room dark" data-draw="chart"><div><div class="big">pitches.</div><q>we went from forty users in june to three hundred now</q></div><div class="out"><svg></svg></div></article>
+    <span class="tag hand">same voice, different rooms · illustrated examples</span>
+  </div>
+</section>
+
+<section class="close wrap" id="start">
+  <div class="marked" id="closeMarks"><h2 id="closeT">Start with<br>a sentence.</h2><svg class="marks"></svg></div>
+  <div class="how"><span><b>You talk.</b> No prompt box.</span><span><b>It waits</b> for the thought to land.</span><span><b>The board grows</b> and keeps what was there.</span></div>
+  <div class="get"><pre><i>$</i> npm install
+<i>$</i> npm run dev</pre>
+  <a class="repo" href="https://github.com/JoseEstevez520/outdraw"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span><b>Read the code</b>github.com/JoseEstevez520/outdraw</span><i>↗</i></a></div>
+</section>
+<footer class="foot" id="foot">
+  <div class="foot-top wrap">
+    <p>Built for <a href="https://www.burnthechat.com">Burn the Chat</a>, track 3.<br>Made with OpenUI, Rough.js and Excalidraw.</p>
+    <nav><a class="gh-inline" href="https://github.com/JoseEstevez520/outdraw"><svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a><a href="#top">Back to the top ↑</a></nav>
+  </div>
+  <div class="foot-mark" id="mark"><span>outdraw</span><svg id="doodle"></svg><em class="hand">go on, draw on it</em></div>
+</footer>
+
+<script>
+const INK = '#1d1d1b', CHALK = '#f5f4f0', NS = 'http://www.w3.org/2000/svg';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const o = (seed, w = 3, stroke = INK) => ({ stroke, strokeWidth:w, roughness:1.6, bowing:1.4, seed });
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const G = (...k) => { const g = document.createElementNS(NS, 'g'); k.forEach(x => g.appendChild(x)); return g; };
+const box = (el, host) => { const a = el.getBoundingClientRect(), b = host.getBoundingClientRect(); return { x:a.left-b.left, y:a.top-b.top, w:a.width, h:a.height }; };
+function arrow(rc, a, b, bend, opt) {
+  const mx = (a[0]+b[0])/2 - (b[1]-a[1])*bend, my = (a[1]+b[1])/2 + (b[0]-a[0])*bend, an = Math.atan2(b[1]-my, b[0]-mx), s = 16;
+  return G(rc.curve([a,[mx,my],b], opt), rc.linearPath([[b[0]-s*Math.cos(an-.45), b[1]-s*Math.sin(an-.45)], b, [b[0]-s*Math.cos(an+.45), b[1]-s*Math.sin(an+.45)]], opt));
+}
+function text(x, y, s, size, fill, anchor = 'middle') {
+  const t = document.createElementNS(NS, 'text'); t.setAttribute('style', `font:600 ${size}px Caveat;fill:${fill}`);
+  t.setAttribute('x', x); t.setAttribute('y', y); t.setAttribute('text-anchor', anchor); t.setAttribute('dominant-baseline', 'middle'); t.textContent = s; return t;
+}
+/* Reveal a group from 0 to 1. Dash lengths are measured once; set() only writes when the value changes. */
+function drawable(el) {
+  const paths = [...el.querySelectorAll('path')].map(p => { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; return [p, L]; });
+  const texts = [...el.querySelectorAll('text')]; texts.forEach(t => t.style.opacity = 0);
+  let last = -1;
+  return { set(t) { t = Math.round(clamp(t) * 100) / 100; if (t === last) return; last = t;
+    paths.forEach(([p, L]) => p.style.strokeDashoffset = L * (1 - t)); texts.forEach(x => x.style.opacity = t > .6 ? 1 : 0); } };
+}
+function play(d, delay = 0, dur = 650) { if (reduce) return d.set(1); const t0 = performance.now() + delay; d.set(0);
+  const f = now => { const t = clamp((now - t0) / dur); d.set(1 - Math.pow(1 - t, 3)); if (t < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+
+/* hero, once */
+function hero() {
+  const host = document.getElementById('hero'), svg = host.querySelector('svg'); svg.innerHTML = ''; const rc = rough.svg(svg);
+  const th = box(host.querySelector('#h-through'), host), dr = box(host.querySelector('#h-draw'), host), me = box(host.querySelector('#h-mean'), host);
+  const n1 = document.getElementById('n1'), n2 = document.getElementById('n2');
+  n1.style.left = th.x + th.w*.62 + 'px'; n1.style.top = th.y - 70 + 'px'; n2.style.left = me.x + me.w + 30 + 'px'; n2.style.top = me.y + me.h*.25 + 'px';
+  const y = dr.y + dr.h*.93;
+  [rc.ellipse(th.x + th.w/2, th.y + th.h*.52, th.w*1.12, th.h*1.05, o(3)),
+   arrow(rc, [th.x + th.w*.6, th.y - 14], [th.x + th.w*.55, th.y + 6], -.3, o(4, 2.4)),
+   rc.curve([[dr.x, y+4],[dr.x+dr.w*.3, y-6],[dr.x+dr.w*.6, y+8],[dr.x+dr.w, y-2]], o(7, 4)),
+   rc.rectangle(me.x - 14, me.y + 6, me.w + 26, me.h - 4, o(9))].forEach((p, i) => { svg.appendChild(p); play(drawable(p), 400 + i * 550); });
+  setTimeout(() => n1.classList.add('on'), reduce ? 0 : 1300); setTimeout(() => n2.classList.add('on'), reduce ? 0 : 2400);
+}
+
+/* the sentence: short, three beats */
+const words = 'the bot reads the error, decides, and tries again'.split(' ');
+const line = document.getElementById('line');
+line.innerHTML = words.map((w, i) => `<span class="w" data-i="${i}">${w}</span>`).join(' ');
+const spans = [...line.querySelectorAll('.w')];
+let said = { top:0, len:1, tl:[], units:1 };
+function buildSaid() {
+  line.querySelector('svg')?.remove(); const ls = document.createElementNS(NS, 'svg'); ls.setAttribute('class', 'marks'); line.appendChild(ls);
+  const bh = document.getElementById('sboard'), bs = bh.querySelector('svg'); bs.innerHTML = '';
+  const rl = rough.svg(ls), rb = rough.svg(bs), C = (s, w = 2.8) => o(s, w, CHALK), B = i => box(spans[i], line), W = bh.clientWidth, H = bh.clientHeight;
+  const node = (x, y, label, seed) => G(rb.ellipse(x, y, label.length * 16 + 64, 80, C(seed)), text(x, y + 2, label, 38, CHALK));
+  const P = [[W*.12, H*.3], [W*.47, H*.75], [W*.84, H*.3]];
+  const span2 = (a, b, seed) => { const x = B(a), y = B(b); return x.y === y.y ? rl.ellipse((x.x + y.x + y.w)/2, x.y + x.h/2, (y.x + y.w - x.x) * 1.08, x.h * 1.15, C(seed))
+      : G(...[x, y].map((q, j) => rl.ellipse(q.x + q.w/2, q.y + q.h/2, q.w * 1.15, q.h * 1.15, C(seed + j)))); };
+  const beats = { 4:[span2(2, 4, 11), node(...P[0], 'reads the error', 31)],
+                  5:[(b => rl.line(b.x, b.y + b.h*.95, b.x + b.w, b.y + b.h*.92, C(12, 3.4)))(B(5)), G(arrow(rb, [P[0][0] + 110, P[0][1] + 30], [P[1][0] - 80, P[1][1] - 10], -.2, C(41, 2.4)), node(...P[1], 'decides', 32))],
+                  8:[span2(7, 8, 14), G(arrow(rb, [P[1][0] + 80, P[1][1] - 10], [P[2][0] - 100, P[2][1] + 30], -.2, C(42, 2.4)), node(...P[2], 'tries again', 33),
+                       arrow(rb, [P[2][0] - 30, P[2][1] - 48], [P[0][0] + 30, P[0][1] - 48], .14, C(43, 2.2)))] };
+  said.tl = []; let u = 0;
+  spans.forEach((s, i) => { said.tl.push({ i, at:u }); u += .5;
+    if (beats[i]) { beats[i].forEach((el, j) => { (j ? bs : ls).appendChild(el); said.tl.push({ d:drawable(el), at:u, len:1.6 }); }); u += 1.8; } });
+  said.units = u + .5;
+  const s = document.getElementById('said'); said.top = s.offsetTop; said.len = s.offsetHeight - innerHeight;
+}
+function scrubSaid(y) {
+  const u = (reduce ? 1 : clamp((y - said.top) / said.len)) * said.units;
+  said.tl.forEach(e => e.d ? e.d.set((u - e.at) / e.len) : spans[e.i].classList.toggle('on', u >= e.at));
+}
+
+/* rooms: discrete, one per step of scroll; drawing plays when a room opens */
+const rooms = [...document.querySelectorAll('.room')]; let roomsBox = { top:0, len:1 }, current = -1; const roomDraw = [];
+function buildRooms() {
+  rooms.forEach((r, k) => { const out = r.querySelector('.out'), svg = out.querySelector('svg'); roomDraw[k] = null; if (!svg) return;
+    svg.innerHTML = ''; r.style.visibility = 'visible'; const rc = rough.svg(svg), W = out.clientWidth, H = out.clientHeight; r.style.visibility = '';
+    let el;
+    if (r.dataset.draw === 'plant') el = G(
+      rc.ellipse(W*.2, H*.22, 160, 80, o(51)), text(W*.2, H*.22, 'light', 40, INK), rc.ellipse(W*.2, H*.72, 160, 80, o(52)), text(W*.2, H*.72, 'water', 40, INK),
+      rc.rectangle(W*.6, H*.38, 190, 92, o(53)), text(W*.6 + 95, H*.38 + 46, 'sugar', 44, INK),
+      arrow(rc, [W*.2 + 85, H*.25], [W*.6 - 8, H*.45], -.15, o(54, 2.4)), arrow(rc, [W*.2 + 85, H*.69], [W*.6 - 8, H*.57], .15, o(55, 2.4)));
+    if (r.dataset.draw === 'chart') { const x0 = 30, y0 = H - 50, w = W - 70, h = H - 110, c = (s, w2) => o(s, w2, CHALK);
+      el = G(rc.line(x0, y0, x0 + w, y0, c(80, 2)), rc.line(x0, y0, x0, y0 - h, c(81, 2)),
+        rc.curve([[x0, y0 - h*.12], [x0 + w*.3, y0 - h*.16], [x0 + w*.55, y0 - h*.38], [x0 + w*.8, y0 - h*.7], [x0 + w, y0 - h*.95]], c(82, 4)),
+        text(x0 + 12, y0 - h*.12 - 32, '40', 36, CHALK, 'start'), text(x0 + w - 12, y0 - h*.95 + 8, '300', 48, CHALK, 'end'),
+        text(x0, y0 + 30, 'june', 28, '#8e8e85', 'start'), text(x0 + w, y0 + 30, 'now', 28, '#8e8e85', 'end')); }
+    svg.appendChild(el); roomDraw[k] = drawable(el);
+  });
+  const s = document.getElementById('rooms'); roomsBox.top = s.offsetTop; roomsBox.len = s.offsetHeight - innerHeight; current = -1;
+}
+function stepRooms(y) {
+  const k = reduce ? -1 : Math.min(rooms.length - 1, Math.floor(clamp((y - roomsBox.top) / roomsBox.len) * rooms.length));
+  if (k === current) return; current = k;
+  rooms.forEach((r, i) => r.classList.toggle('on', i === k));
+  if (roomDraw[k]) play(roomDraw[k], 300, 900);
+}
+
+/* close underline, plays once */
+let closeDone = false;
+function buildClose() {
+  const host = document.getElementById('closeMarks'), svg = host.querySelector('svg'); svg.innerHTML = '';
+  const rc = rough.svg(svg), h = box(document.getElementById('closeT'), host), y = h.y + h.h + 6;
+  const el = rc.curve([[h.x + h.w*.22, y], [h.x + h.w*.55, y - 12], [h.x + h.w*.97, y + 4]], o(99, 5)); svg.appendChild(el);
+  const d = drawable(el); if (closeDone) d.set(1);
+  new IntersectionObserver(([e], ob) => { if (e.isIntersecting) { ob.disconnect(); closeDone = true; play(d, 150, 800); } }, { threshold:.6 }).observe(host);
+}
+
+function frame() { const y = scrollY; scrubSaid(y); stepRooms(y); }
+function build() { buildSaid(); buildRooms(); buildClose(); frame(); }
+document.fonts.ready.then(() => {
+  hero(); build();
+  let ticking = false; addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; frame(); }); } }, { passive:true });
+  let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { hero(); build(); }, 150); });
+});
+
+/* footer: draw over the wordmark; the blend inverts each stroke over the letters, and fade away */
+(function () {
+  const mark = document.getElementById('mark'), svg = document.getElementById('doodle'); let path = null, pts = [];
+  const pt = e => { const r = mark.getBoundingClientRect(); return [e.clientX - r.left + (Math.random() - .5) * 1.5, e.clientY - r.top + (Math.random() - .5) * 1.5]; };
+  const start = e => { pts = [pt(e)]; path = document.createElementNS(NS, 'path'); svg.appendChild(path);
+  };
+  const end = () => { if (!path) return; const p = path; requestAnimationFrame(() => p.classList.add('gone')); setTimeout(() => p.remove(), 2600); path = null; };
+  mark.addEventListener('pointerdown', e => { mark.setPointerCapture(e.pointerId); start(e); });
+  mark.addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse' && !e.buttons && !path) start(e);
+    if (!path) return; pts.push(pt(e));
+    path.setAttribute('d', 'M' + pts.map(p => p.map(n => n.toFixed(1)).join(' ')).join(' L'));
+    if (pts.length > 60 && e.pointerType === 'mouse' && !e.buttons) end();
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => mark.addEventListener(t, end));
+})();
+</script>
+</body>
+</html>

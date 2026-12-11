@@ -1,15 +1,31 @@
+<p align="center">
+  <img src="assets/logo.svg" alt="outdraw" width="104">
+</p>
+
 <h1 align="center">outdraw</h1>
 
 <p align="center">
-  <strong>outdraw turns live speech, Discord calls and agent streams into shared OpenUI boards for visualizing and teaching instead of typing in a chat box.</strong>
+  <strong>outdraw turns a conversation into a board that draws itself while people talk.</strong>
 </p>
 
 <p align="center">
-  For classrooms, friend calls on Discord, live hackathon pitches, or any session where you swap the input harness without rebuilding the board.
+  For a class, a Discord call with friends or a live pitch. Built for Burn the Chat.
 </p>
 
 <p align="center">
-  <a href="#run-it-locally">Run it locally</a> · <a href="README.es.md">Español</a> · <a href="docs/packs.md">UI packs</a> · <a href="ROADMAP.md">Roadmap</a>
+  <a href="docs/packs.md"><img src="https://img.shields.io/badge/Docs-Read-1d1d1b?style=flat-square&logo=readthedocs&logoColor=white" alt="Documentation"></a>
+  <a href="ROADMAP.md"><img src="https://img.shields.io/badge/Roadmap-Status-1d1d1b?style=flat-square&logo=githubprojects&logoColor=white" alt="Roadmap"></a>
+  <a href="https://www.burnthechat.com"><img src="https://img.shields.io/badge/Burn%20the%20Chat-Track%203-1d1d1b?style=flat-square&logo=fireship&logoColor=white" alt="Burn the Chat, track 3"></a>
+</p>
+
+<p align="center">
+  <a href="#run-it-locally">Run locally</a> ·
+  <a href="apps/landing">Landing</a> ·
+  <a href="README.es.md">Español</a>
+</p>
+
+<p align="center">
+  <img src="assets/readme/said.png" alt="A spoken sentence about a bot is circled and underlined, and below it a small diagram connects reads the error, decides and tries again" width="100%">
 </p>
 
 > **Status: working prototype.** The web app, board generation with a real LLM, the local ONNX models and the browser mic path run today. The Discord bot has only been tested against a fake voice connection, and the gate training notebook has only been run in its small smoke-test mode.
@@ -19,6 +35,11 @@
 Most generative UI lives in a message feed. When a teacher explains something aloud, or friends argue about it on a call, a feed buries the structure of what is being said. outdraw replaces the feed with one board that draws what you are saying while you say it.
 
 At rest the screen shows the explanation and nothing else. Controls appear when you reach for an edge.
+
+<p align="center">
+  <img src="assets/readme/rooms.png" alt="Illustration of a Discord call where the live board shows a receipt of who owes what" width="100%">
+  <br><sub>Illustration from the landing page: the same voice in a Discord call.</sub>
+</p>
 
 ## How it works
 
@@ -46,45 +67,19 @@ Needs Node 22.12 or newer.
 
 ```bash
 npm install
-npm run models:download   # optional, about 220 MB: topic detection, meme matching, end-of-turn
-cp .env.example .env      # optional: without LLM_API_KEY the local generator is used
-npm run dev
+npm run dev            # app on http://localhost:5173, API on 127.0.0.1:3001
+npm run dev:landing    # landing page on port 5174
 ```
 
-Open `http://localhost:5173`. The API listens on `127.0.0.1:3001`.
-
-For voice, outdraw uses a Whisper server at `WHISPER_URL` (not included in this repo) that answers `GET /health` and `POST /transcribe?lang=es` with `{"text": "..."}`. Without one, the mic falls back to the browser's `SpeechRecognition`.
-The browser-call mode requires Whisper and a browser that can share the selected tab's audio.
-
-Without the downloaded models everything still works: the gate uses its text rules and memes are matched by keywords.
-
-## Controls
-
-| Do this | To |
-|---|---|
-| Move to the top edge | Change mode, packs, layout, cadence, depth, harness, mic, theme |
-| Move to the bottom edge | Type a sentence, force a new scene, open notes, clear |
-| `H` | Pin or hide the controls |
-| `/` | Type |
-| `M` / `N` / `T` / `D` | Mic / new scene / notes and transcript / demo sentence |
-| `↑` `↓` | Previous or next scene |
-
-On touch screens, tap an edge.
-
-## Verify
-
-```bash
-npm test             # unit and integration tests; model tests skip until downloaded
-npm run build
-npm run gate:eval    # every gate decision on the test transcripts, rules vs models
-```
+Without an API key or the optional models, outdraw still runs with its local generator and text rules. Voice, models, controls and checks are in [docs/running.md](docs/running.md).
 
 ## Documentation
 
+- [docs/running.md](docs/running.md): setup, voice, models, controls and checks.
 - [docs/packs.md](docs/packs.md): every component in the three packs, the meme bank and web images.
 - [docs/genz-voice.md](docs/genz-voice.md): how the Gen-Z pack writes in Spanish and English, with sources.
 - [docs/ml-architecture.md](docs/ml-architecture.md): the gate, its models, measured behaviour and training.
 - [docs/discord.md](docs/discord.md): Activity and voice bot setup.
+- [docs/visual-inspiration.md](docs/visual-inspiration.md): visual research behind the landing and the logo.
 - [docs/DECISIONS.md](docs/DECISIONS.md): decisions and open questions.
-- [docs/prior-art.md](docs/prior-art.md) and [docs/research.md](docs/research.md): earlier research.
 - [ROADMAP.md](ROADMAP.md): what is done and what is next.

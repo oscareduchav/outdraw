@@ -15,6 +15,7 @@
 ## Architecture & Commands
 
 - Frontend: Vite + Vue 3 + `@openuidev/vue-lang` + `elastic-ui` (vendored in `vendor/`) + `@excalidraw/excalidraw` (lazy React bridge in [src/lib/excalidraw/mountExcalidraw.js](src/lib/excalidraw/mountExcalidraw.js)).
+- Landing: standalone Vite workspace in `apps/landing/`; `npm run dev:landing` serves it and `npm run build` builds it alongside the app.
 - Backend: Express server in [server/index.js](server/index.js) serving `/api/board/stream`, `/api/gate`, `/api/turn`, `/api/transcribe`, `/api/image-search`, `/api/memes/*`, `/api/voice/feed` and `/api/discord/token`.
 - Board turns: [src/lib/board/](src/lib/board/session.js) queues turns, merges streaming answers block by block and validates them before they replace a scene.
 - Gate: [server/gate/](server/gate/policy.js) (rules + optional local ONNX models, `npm run models:download`); training in `ml/`.

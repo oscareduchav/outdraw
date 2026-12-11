@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>outdraw — draft A: annotated</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800&family=Caveat:wght@500;700&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/roughjs@4.6.6/bundled/rough.js"></script>
+<style>
+  :root { --bg:#f8f7f4; --ink:#1d1d1b; --soft:#52524c; --faint:#a4a499; --line:#e0ded6; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--ink); font:500 18px/1.5 "Inter Tight", system-ui, sans-serif; }
+  .wrap { width:min(1240px, 100% - 48px); margin-inline:auto; }
+  .hand { font-family:"Caveat", cursive; font-weight:600; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:28px 0; }
+  .brand { font-weight:800; font-size:22px; letter-spacing:-.03em; color:inherit; text-decoration:none; }
+  nav a { color:var(--soft); text-decoration:none; margin-left:28px; font-size:16px; }
+  nav a:hover { color:var(--ink); }
+
+  .marked { position:relative; }
+  .marked > svg.marks { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
+  .note { position:absolute; font-size:30px; line-height:1.05; color:var(--ink); opacity:0; transition:opacity .4s; white-space:nowrap; }
+  .note.on { opacity:1; }
+
+  .hero { padding:9vh 0 6vh; min-height:calc(100vh - 90px); display:flex; flex-direction:column; justify-content:center; }
+  h1 { font-size:clamp(56px, 10.4vw, 158px); line-height:.92; letter-spacing:-.055em; font-weight:800; }
+  h1 .w { display:inline-block; }
+  .hero-foot { display:flex; justify-content:space-between; align-items:end; gap:40px; margin-top:12vh; }
+  .hero-foot p { max-width:430px; font-size:21px; color:var(--soft); }
+  .hero-foot small { color:var(--faint); font-size:14px; }
+
+  .said { border-top:1px solid var(--line); padding:120px 0; }
+  .said-label { color:var(--faint); font-size:15px; margin-bottom:28px; }
+  .said-line { font-size:clamp(30px, 4.2vw, 60px); line-height:1.25; letter-spacing:-.03em; max-width:1050px; font-weight:700; }
+  .said-line .w { opacity:.14; transition:opacity .25s; }
+  .said-line .w.on { opacity:1; }
+
+  .how { border-top:1px solid var(--line); padding:120px 0; display:grid; grid-template-columns:1fr 1.4fr; gap:60px; }
+  .how h2 { font-size:clamp(36px, 4.4vw, 64px); line-height:1; letter-spacing:-.045em; font-weight:800; }
+  .steps p { font-size:clamp(22px, 2.2vw, 30px); line-height:1.4; letter-spacing:-.02em; margin-bottom:34px; font-weight:600; }
+  .steps p span { color:var(--soft); font-weight:500; }
+
+  .start { border-top:1px solid var(--line); padding:120px 0 90px; display:flex; justify-content:space-between; align-items:end; gap:40px; flex-wrap:wrap; }
+  .start h2 { font-size:clamp(48px, 7vw, 110px); line-height:.95; letter-spacing:-.055em; font-weight:800; }
+  pre { font:500 17px/1.8 ui-monospace, monospace; background:#efeee9; padding:22px 28px; border-radius:6px; }
+  pre i { color:var(--faint); font-style:normal; }
+  footer { border-top:1px solid var(--line); padding:26px 0 40px; display:flex; justify-content:space-between; color:var(--faint); font-size:15px; }
+  @media (max-width:760px){ .how{grid-template-columns:1fr} .hero-foot{flex-direction:column;align-items:start} nav a:first-child{display:none} .note{font-size:22px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><a class="brand" href="#">outdraw</a><nav><a href="#how">How it works</a><a href="#start">Run it</a></nav></header>
+
+  <section class="hero">
+    <div class="marked" id="heroMarks">
+      <h1><span class="w" id="h-talk">Talk</span> <span class="w">it</span> <span class="w" id="h-through">through.</span><br><span class="w">We'll</span> <span class="w" id="h-draw">draw</span> <span class="w">what</span> <span class="w">you</span> <span class="w" id="h-mean">mean.</span></h1>
+      <svg class="marks"></svg>
+      <span class="note hand" id="n1">the messy part<br>is fine</span>
+      <span class="note hand" id="n2">as you speak</span>
+    </div>
+    <div class="hero-foot">
+      <p>Outdraw listens to a class, a call or a pitch and draws a board that grows with the conversation.</p>
+      <small>Marks drawn the way the board draws them.</small>
+    </div>
+  </section>
+
+  <section class="said">
+    <p class="said-label">Something someone actually says</p>
+    <div class="marked" id="saidMarks">
+      <p class="said-line" id="saidLine"></p>
+      <svg class="marks"></svg>
+      <span class="note hand" id="n3">a loop</span>
+    </div>
+  </section>
+
+  <section class="how" id="how">
+    <h2>One person shares the screen. Everyone sees the idea.</h2>
+    <div class="steps marked" id="howMarks">
+      <p id="s1">You talk. <span>No prompts, no typing. Explain it like you would to a friend.</span></p>
+      <p id="s2">It waits for the thought. <span>A small local model holds back until a sentence lands, and notices when the topic changes.</span></p>
+      <p id="s3">The board grows. <span>OpenUI renders steps, sketches and diagrams, and keeps what was already there.</span></p>
+      <svg class="marks"></svg>
+    </div>
+  </section>
+
+  <section class="start" id="start">
+    <h2>Start with<br>a sentence.</h2>
+    <pre><i>$</i> npm install
+<i>$</i> npm run dev</pre>
+  </section>
+  <footer><span>outdraw · built for Burn the Chat</span><span>Draft A</span></footer>
+</div>
+
+<script>
+const INK = '#1d1d1b';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function box(el, host) {
+  const a = el.getBoundingClientRect(), b = host.getBoundingClientRect();
+  return { x:a.left-b.left, y:a.top-b.top, w:a.width, h:a.height };
+}
+function animate(g, delay, dur = 600) {
+  g.querySelectorAll('path').forEach(p => {
+    if (reduce) return;
+    const L = p.getTotalLength();
+    p.style.strokeDasharray = L; p.style.strokeDashoffset = L;
+    p.style.transition = `stroke-dashoffset ${dur}ms cubic-bezier(.6,.1,.3,1) ${delay}ms`;
+    requestAnimationFrame(() => requestAnimationFrame(() => p.style.strokeDashoffset = 0));
+  });
+}
+function arrow(rc, a, b, bend = 0.25, o = {}) {
+  const mx = (a[0]+b[0])/2 - (b[1]-a[1])*bend, my = (a[1]+b[1])/2 + (b[0]-a[0])*bend;
+  const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+  g.appendChild(rc.curve([a,[mx,my],b], o));
+  const ang = Math.atan2(b[1]-my, b[0]-mx), s = 16;
+  g.appendChild(rc.linearPath([[b[0]-s*Math.cos(ang-.45), b[1]-s*Math.sin(ang-.45)], b, [b[0]-s*Math.cos(ang+.45), b[1]-s*Math.sin(ang+.45)]], o));
+  return g;
+}
+
+/* Every scene is a list of steps: [delay, draw(rc, host) -> element, noteId?] */
+function play(hostId, steps) {
+  const host = document.getElementById(hostId), svg = host.querySelector('svg.marks');
+  const run = (anim) => {
+    svg.innerHTML = '';
+    const rc = rough.svg(svg);
+    steps.forEach(([t, fn, note]) => {
+      const el = fn(rc, host); svg.appendChild(el);
+      if (anim) animate(el, t);
+      const n = note && document.getElementById(note);
+      if (n) anim && !reduce ? setTimeout(() => n.classList.add('on'), t + 350) : n.classList.add('on');
+    });
+  };
+  return run;
+}
+const o = (seed, w = 3) => ({ stroke:INK, strokeWidth:w, roughness:1.6, bowing:1.4, seed });
+
+/* Hero */
+const hero = play('heroMarks', [
+  [500, (rc, h) => { const b = box(h.querySelector('#h-through'), h); return rc.ellipse(b.x+b.w/2, b.y+b.h*.52, b.w*1.12, b.h*1.05, o(3)); }],
+  [1150, (rc, h) => { const b = box(h.querySelector('#h-through'), h), n = document.getElementById('n1');
+      n.style.left = (b.x + b.w*.62) + 'px'; n.style.top = (b.y - 70) + 'px';
+      return arrow(rc, [b.x + b.w*.6, b.y - 14], [b.x + b.w*.55, b.y + 6], -.3, o(4, 2.4)); }, 'n1'],
+  [1700, (rc, h) => { const b = box(h.querySelector('#h-draw'), h); const y = b.y + b.h*.93;
+      return rc.curve([[b.x, y+4],[b.x+b.w*.3, y-6],[b.x+b.w*.6, y+8],[b.x+b.w, y-2]], o(7, 4)); }],
+  [2300, (rc, h) => { const b = box(h.querySelector('#h-mean'), h); const n = document.getElementById('n2');
+      n.style.left = (b.x + b.w + 30) + 'px'; n.style.top = (b.y + b.h*.25) + 'px';
+      return rc.rectangle(b.x - 14, b.y + 6, b.w + 26, b.h - 4, o(9)); }, 'n2'],
+]);
+
+/* Spoken line, revealed word by word, then marked */
+const said = 'so the bot reads the error, decides what to change, and then it just tries again';
+const line = document.getElementById('saidLine');
+line.innerHTML = said.split(' ').map((w, i) => `<span class="w" data-i="${i}">${w}</span>`).join(' ');
+const W = i => line.querySelector(`[data-i="${i}"]`);
+const saidRun = play('saidMarks', [
+  [0, (rc, h) => { const a = box(W(3), h), b = box(W(5), h); return rc.ellipse((a.x+b.x+b.w)/2, a.y+a.h/2, (b.x+b.w-a.x)*1.1, a.h*1.15, o(11, 2.6)); }],
+  [500, (rc, h) => { const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+      [6,7,8,9].forEach(i => { const b = box(W(i), h); g.appendChild(rc.line(b.x - 2, b.y + b.h*.96, b.x + b.w + 4, b.y + b.h*.93, o(12 + i, 3))); }); return g; }],
+  [900, (rc, h) => { const a = box(W(5), h), b = box(W(6), h); return arrow(rc, [a.x+a.w*.9, a.y+a.h*.2], [b.x+b.w*.15, b.y+b.h*.15], -.45, o(13, 2.2)); }],
+  [1500, (rc, h) => { const t = box(W(14), h), g = box(W(15), h), n = document.getElementById('n3');
+      const cx = (t.x + g.x + g.w)/2, cy = t.y + t.h*.55, w = (g.x + g.w - t.x) + 40, hh = t.h * 1.25;
+      n.style.left = (g.x + g.w + 34) + 'px'; n.style.top = (t.y + t.h*.55) + 'px';
+      const el = document.createElementNS('http://www.w3.org/2000/svg','g');
+      el.appendChild(rc.arc(cx, cy, w, hh, Math.PI * .15, Math.PI * 1.85, false, o(14, 2.6)));
+      const ex = cx + w/2 * Math.cos(Math.PI*1.85), ey = cy + hh/2 * Math.sin(Math.PI*1.85);
+      el.appendChild(rc.linearPath([[ex - 16, ey - 4], [ex, ey], [ex - 4, ey + 16]], o(15, 2.6)));
+      return el; }, 'n3'],
+]);
+
+/* How: margin marks linking the three sentences */
+const howRun = play('howMarks', [
+  [0, (rc, h) => { const a = box(h.querySelector('#s1'), h), b = box(h.querySelector('#s2'), h); return arrow(rc, [a.x - 28, a.y + 18], [b.x - 28, b.y + 14], .35, o(21, 2.2)); }],
+  [500, (rc, h) => { const a = box(h.querySelector('#s2'), h), b = box(h.querySelector('#s3'), h); return arrow(rc, [a.x - 28, a.y + 18], [b.x - 28, b.y + 14], .35, o(22, 2.2)); }],
+  [1000, (rc, h) => { const t = h.querySelector('#s3').firstChild; const r = document.createRange(); r.selectNodeContents(t);
+      const a = r.getBoundingClientRect(), hb = h.getBoundingClientRect();
+      return rc.line(a.left - hb.left, a.bottom - hb.top + 2, a.right - hb.left, a.bottom - hb.top - 1, o(23, 3)); }],
+]);
+
+/* Triggers */
+const seen = new Set();
+function onView(el, fn) {
+  new IntersectionObserver(([e], ob) => { if (e.isIntersecting) { ob.disconnect(); seen.add(el); fn(); } }, { threshold:.5 }).observe(el);
+}
+document.fonts.ready.then(() => {
+  hero(true);
+  onView(line, () => {
+    const words = line.querySelectorAll('.w');
+    words.forEach((w, i) => setTimeout(() => w.classList.add('on'), reduce ? 0 : i * 140));
+    setTimeout(() => saidRun(true), reduce ? 0 : words.length * 140 + 200);
+  });
+  onView(document.getElementById('howMarks'), () => howRun(true));
+  let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => {
+    hero(false); if (seen.has(line)) saidRun(false); if (seen.size > 1) howRun(false);
+  }, 120); });
+});
+</script>
+</body>
+</html>

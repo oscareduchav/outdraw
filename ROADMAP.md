@@ -15,6 +15,7 @@
 
 ## Done
 
+- [x] **Landing page and logo**: standalone npm workspace in `apps/landing` with scroll-driven sketches, illustrated rooms and the circled-o logo; the app remains at the repository root.
 - [x] **Base app**: Vue 3 + Express + OpenUI Lang with `elastic`, `excali` and `genz` packs, web images, centred and canvas layouts, browser speech and local Whisper input, in-place scene evolution.
 - [x] **Gen-Z rewrite**: deadpan lowercase ES/EN voice ([docs/genz-voice.md](docs/genz-voice.md)), eight new blocks, and a local bank of 19 slot-anchored memes with themed packs and reactions.
 - [x] **Zero-chrome interface**: only the explanation at rest; controls on edge hover, focus, shortcuts or tap.
