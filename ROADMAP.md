@@ -10,6 +10,11 @@
 
 ## Ideas, not committed
 
+- [ ] **A board that discovers tools during a conversation**: explore Monid as a way for outdraw to find external capabilities when a conversation needs them. For example, friends discussing a trip ask about flights; the board finds a flight-data tool and draws a comparison. When the conversation turns to weather, it discovers another tool and evolves the same board. The point is to make the board acquire different capabilities in response to the conversation, rather than hard-code one integration per topic.
+  - Monid exposes a [semantic discovery API](https://monid.ai/docs/api-reference/discover/semantic-endpoint-search-ranked-cards), an [inspection API](https://monid.ai/docs/api-reference/inspect/get-full-endpoint-details) for schemas and prices, and a [run API](https://monid.ai/docs/api-reference/runs/start-an-endpoint-run). It does not itself decide when outdraw should act or how to render the result. Its documentation does not confirm whether discovery also uses lexical search.
+  - Explore how to distinguish a request for external information from ordinary conversation, select and combine tools, and turn results into useful OpenUI scenes without interrupting the speakers. Verify real catalog coverage, latency, costs and source attribution; flight and weather queries are examples, not verified implementations.
+  - The official [Reddit Times example](https://github.com/thesysdev/burn-the-chat-cookbook/tree/main/monid/reddit-times) combines Monid data with interactive OpenUI, but uses preselected Reddit endpoints. [Activegraph + Monid](https://github.com/monid-ai/activegraph-monid) demonstrates runtime discovery, selection and execution in a research agent. Neither demonstrates this outdraw interaction.
+  - Burn The Chat offers a $1,500 [Best Use of Monid bonus](https://www.burnthechat.com/), available alongside a track prize. The FAQ says to select the bonus on the entry and show Monid in the demo; existing submissions can still integrate it. Treat this as a possible Wildcard direction, not a commitment or an implemented feature.
 - Make it Meme's *Same Meme* mode: everyone fills the same template and the call votes.
 - A reaction from the call (voice or Discord emoji) counting toward a meme's score.
 
