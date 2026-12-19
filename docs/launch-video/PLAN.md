@@ -59,6 +59,24 @@ The window is drawn as motion, in the landing's illustrated style, around a real
 board. The Discord bot has only been tested against a fake voice connection, so either test it in
 a real call before recording, or mark the window as illustrated, as the landing does.
 
+## The meme
+
+The friends room should land on a meme people recognise from X. The meme bank only accepts
+public domain, CC0 or original images (`AGENTS.md`), and the shot has to come from the app, so a
+viral image cannot be used as it is. The plan: pick the viral format, generate an original image
+in that format, add it to `server/memeBank.json` with its source, and record the board showing it.
+Which format is still open.
+
+## The gate's models
+
+The film can show that small local models decide when the board moves: Smart Turn (has the
+speaker finished?) and EmbeddingGemma (is it the same topic?) run on the CPU in under 300 ms per
+decision, next to the rules. That is true today and fits the `WAIT` shot.
+
+outdraw's own trained gate (`ml/train_gate_colab.ipynb`) has only run in smoke mode, so the film
+cannot call it a trained model yet. To say it, run the real training, load the result with
+`OUTDRAW_GATE_MODEL` and record the film with it.
+
 ## What has to be true on screen
 
 - Every board in the film comes from a real run of the app. The motion parts are the black open,
