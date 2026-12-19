@@ -43,6 +43,8 @@ invented voice-to-whiteboard.
 | 40–52 s | Show a change of topic or another visual pack only if the real run supports it. |
 | 52–60 s | Identify Outdraw, show OpenUI's role briefly and end on the actual board. |
 
+The current video plan, storyboard and sound plan are in [launch-video/](launch-video/PLAN.md).
+
 This is a shot plan, not a recorded or validated demo. Capture a real run before making claims
 about timing, accuracy, call audio or how reliably the gate handles topic changes.
 
