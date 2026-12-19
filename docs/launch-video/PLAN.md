@@ -23,24 +23,45 @@ taking the focus off the class. The friends room is where the memes show up.
 Directions A, B and C are in the storyboard for comparison. D is the current preference, not a
 decision.
 
+Each room starts where it happens and the camera goes into the board. The class opens on a photo
+of a teacher and match-cuts to outdraw's board, the way the Kolmi trailer cut from a laptop to a
+sheet of paper. The friends room opens on a Discord-style call and zooms into the shared screen.
+
 | Time | Picture | Source |
 |---|---|---|
-| 0–4 s | Black. A teacher starts talking and the first words land on the board. No logo. | real capture |
-| 4–16 s | "The bot runs the code, reads the error, decides, tries again." The loop draws itself. | real capture |
-| 16–24 s | "…until the tests pass, or it gives up after five." The same loop gains a stop condition. The gate shows `EVOLVE`. | real capture |
-| 24–32 s | "Um… hold on." The board stays still (`WAIT`). A private Profe cue appears in the corner. | real capture |
-| 32–40 s | Cut to "friends.": a voice in a call, a receipt and then a meme from the Gen-Z pack. | real capture (browser mic) |
-| 40–45 s | Cut to "pitch.": a chart that grows with each number said. | real capture |
+| 0–3 s | A photo of a teacher at a dark board in a classroom. Her voice starts: "Okay. Today: how a bot fixes its own code." | generated image |
+| 3–6 s | The camera pushes into the board until it fills the frame. "the bot." is written on it. | motion |
+| 6–8 s | Match cut: the same words in the same place, now on outdraw's board. The cut lands on a word. | real capture |
+| 8–18 s | "It reads the error, decides, and tries again." The loop draws itself. | real capture |
+| 18–25 s | "…until the tests pass, or it gives up after five." The same loop gains a way out (`EVOLVE`). | real capture |
+| 25–32 s | "Um… hold on." The board stays still (`WAIT`). A private Profe cue appears in the corner. | real capture |
+| 32–35 s | A Discord-style call: the voice channel, a ring on whoever speaks, the board as the shared screen. "Wait, Marta paid for everything on Saturday, right?" | motion frame around a real capture |
+| 35–41 s | The camera goes into the shared screen: the receipt, then a meme. "You said that in June." | real capture (browser mic) |
+| 41–45 s | "pitch.": a chart that grows with each number said. It could open on a stage photo the same way. | real capture |
 | 45–53 s | The board on the left, the OpenUI Lang that draws it streaming on the right. | real capture of the stream |
 | 53–60 s | outdraw, one line, "rendered with OpenUI · built for Burn the Chat". | motion |
+
+## The match cut
+
+- The classroom photo is generated (as the Kolmi trailer's laptop and CRT were), with the board
+  empty and dark so the first words can be laid on it at the exact place they appear in outdraw.
+- Match the board's position, size and the first words' baseline between the photo and the
+  capture; grade the photo so its blacks sit near the board's black.
+- Keep effects (grain, blur) finished before the cut, so the type does not change weight across it.
+
+## The Discord-style call
+
+The window is drawn as motion, in the landing's illustrated style, around a real capture of the
+board. The Discord bot has only been tested against a fake voice connection, so either test it in
+a real call before recording, or mark the window as illustrated, as the landing does.
 
 ## What has to be true on screen
 
 - Every board in the film comes from a real run of the app. The motion parts are the black open,
   the cuts between rooms and the end card.
 - The gate labels (`WAIT`, `EVOLVE`, `NEW_SCENE`) are the app's own decisions, not drawn on top.
-- The friends room is recorded with the browser mic, which works today. The Discord bot has only
-  been tested against a fake voice connection, so the film does not show or claim Discord.
+- The friends board is recorded with the browser mic, which works today. The Discord-style window
+  around it follows the note above.
 - Memes come from the meme bank (public domain, CC0 or original). A generated video of the
   friends room is possible, but it would have to be labelled as an illustration, and the jury
   scores a real demo.
