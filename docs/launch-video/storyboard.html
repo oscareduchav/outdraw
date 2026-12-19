@@ -1,318 +1,339 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>outdraw · launch video storyboard</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Caveat:wght@500;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<title>outdraw · launch film storyboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-body{margin:0;color:var(--foreground,#1d1d1b);font:14px/1.45 var(--font-sans,Inter,system-ui,sans-serif)}
-h1{font-size:20px;font-weight:800;margin:0 0 4px;letter-spacing:-.01em}
-.lead{color:var(--muted-foreground,#6c6a64);margin:0 0 28px;max-width:760px}
-section{margin:0 0 44px}
-h2{font-size:17px;font-weight:800;margin:0;letter-spacing:-.01em}
-h2 .k{display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:var(--foreground,#1d1d1b);color:var(--background,#f3f1ec);font-size:13px;margin-right:8px;vertical-align:1px}
-.pick{font-size:12px;font-weight:600;color:var(--warning,#b6461f);margin-left:8px}
-.pitch{color:var(--muted-foreground,#55534e);margin:6px 0 14px;max-width:820px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}
-.sc{aspect-ratio:16/9;background:#0f0f0e;color:#f3f1ec;position:relative;overflow:hidden;border-radius:6px}
-.meta{display:flex;justify-content:space-between;gap:8px;margin-top:7px;font-size:12px;color:var(--muted-foreground,#7a776f)}
-.meta b{color:var(--foreground,#1d1d1b);font-size:13px}
-.d{margin:3px 0 0;font-size:13px}
-.real{color:var(--success,#2f7d4f)}.mo{color:var(--warning,#8a6a1d)}
-/* piezas de escena */
-.big{position:absolute;left:7%;top:12%;font-weight:900;letter-spacing:-.045em;line-height:.92;font-size:clamp(20px,3.4vw,40px)}
-.sub{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);background:#f3f1ec;color:#0f0f0e;font-weight:600;font-size:clamp(7px,1vw,11px);padding:2px 7px;white-space:nowrap}
-.hand{font-family:Caveat,cursive;font-weight:700}
-.tag{position:absolute;right:4%;top:5%;font:clamp(6px,.85vw,9px) 'JetBrains Mono',monospace;color:#8d8a83}
-.tag i{font-style:normal;color:#f3f1ec}
-.dim{color:#8d8a83}
-svg{position:absolute;inset:0;width:100%;height:100%}
-svg *{fill:none;stroke:#f3f1ec;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-svg text{fill:#f3f1ec;stroke:none;font-family:Caveat,cursive;font-weight:700}
-svg .g{stroke:#6d6a64}
-svg text.g{fill:#8d8a83;stroke:none}
-.rcpt{position:absolute;background:#f6f4ef;color:#111;font:clamp(5px,.75vw,8px)/1.45 'JetBrains Mono',monospace;padding:2.2% 3%;transform:rotate(-2deg);box-shadow:0 4px 18px rgba(0,0,0,.5)}
-.rcpt .row{display:flex;justify-content:space-between;gap:10px}
-.rcpt hr{border:0;border-top:1px dashed #999;margin:4px 0}
-.code{position:absolute;right:4%;top:14%;width:42%;bottom:14%;font:clamp(5px,.72vw,8px)/1.55 'JetBrains Mono',monospace;color:#b9b6ae;white-space:pre;overflow:hidden}
-.code em{font-style:normal;color:#f3f1ec}
-.code .cur{display:inline-block;width:.55em;height:1em;background:#f3f1ec;vertical-align:-2px}
-.feed{position:absolute;left:28%;right:28%;top:-6%;font-size:clamp(5px,.75vw,8px)}
-.feed div{margin:0 0 6%;padding:3% 5%;border-radius:8px;background:#232321;color:#cfccc4}
-.feed .u{margin-left:25%;background:#3a3936;color:#f3f1ec}
-.feed .mini{height:28px;background:#1a1a19;border:1px dashed #555;border-radius:4px;margin-top:4px}
-.burn{position:absolute;inset:auto 0 0 0;height:46%;background:linear-gradient(to top,#ff4d1c 0%,#ffc531 22%,rgba(255,197,49,0) 60%);mix-blend-mode:screen;opacity:.75}
-.end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-.end b{font-size:clamp(18px,3vw,34px);font-weight:900;letter-spacing:-.04em}
-.end span{font-size:clamp(7px,1vw,11px);color:#8d8a83}
-.room{position:absolute;right:5%;top:6%;font-family:Caveat,cursive;font-size:clamp(8px,1.2vw,13px);color:#8d8a83}
-.cue{position:absolute;left:7%;top:40%;font-family:Caveat,cursive;font-size:clamp(8px,1.15vw,13px);color:#8d8a83}
-.note{margin-top:8px;color:var(--muted-foreground,#6c6a64);font-size:13px;max-width:880px}
-@media(max-width:820px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.meme{position:absolute;background:#2a2a28;border:1px solid #3d3c39;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:2%;font:900 clamp(6px,1vw,11px)/1.1 Inter,sans-serif;color:#f3f1ec;text-align:center}
-.mini3{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;gap:4%;padding:8% 6%}
-.mini3>div{position:relative;background:#171716;border-radius:3px;overflow:hidden}
-.dc{position:absolute;inset:6% 5%;display:flex;border:1.5px solid #f3f1ec;border-radius:3px;font:clamp(5px,.8vw,9px)/1.3 Inter,sans-serif}
-.rail{width:7%;border-right:1.5px solid #f3f1ec;display:flex;flex-direction:column;align-items:center;gap:6%;padding-top:4%}
-.rail i{width:60%;aspect-ratio:1;border:1.5px solid #f3f1ec;border-radius:50%}
-.chan{width:22%;border-right:1.5px solid #f3f1ec;padding:3% 2.5%;display:flex;flex-direction:column;gap:5px;color:#8d8a83}
-.chan b{color:#f3f1ec}.chan .vc{color:#f3f1ec;font-weight:600;margin-top:4px}
-.chan .m{padding-left:12px;position:relative}.chan .m:before{content:'';position:absolute;left:0;top:50%;width:8px;height:8px;margin-top:-5px;border:1.5px solid #8d8a83;border-radius:50%}
-.chan .talk{color:#f3f1ec}.chan .talk:before{border-color:#f3f1ec;box-shadow:0 0 0 2px #0f0f0e,0 0 0 3px #f3f1ec}
-.stage{flex:1;display:flex;flex-direction:column}.bar{border-bottom:1.5px solid #f3f1ec;padding:2% 3%;color:#8d8a83}.shared{flex:1;position:relative}
+body{margin:0;color:var(--foreground,#1b1b19);font:14px/1.5 var(--font-sans,Inter,system-ui,sans-serif)}
+.dim{color:var(--muted-foreground,#76736c)}
+h1{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:0}
+.lead{margin:4px 0 0;max-width:780px}
+.specs{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0 0;font-size:12.5px}
+.specs b{font-weight:600}
+
+/* timeline */
+.tl{margin:26px 0 8px}
+.tl svg{width:100%;height:auto;display:block}
+.tl text{font:500 10px Inter,sans-serif;fill:currentColor}
+.tl .lab{font-size:9px;fill:#8d8a83}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+
+/* acts */
+.act{margin:34px 0 10px;display:flex;align-items:baseline;gap:10px}
+.act h2{font-size:17px;font-weight:800;letter-spacing:-.01em;margin:0}
+
+/* shots */
+.shot{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;margin:0 0 26px;align-items:start}
+.frames{display:grid;gap:6px;align-items:start;align-content:start}
+.frames.two{grid-template-columns:1fr 1fr}
+.f{position:relative;height:0;padding-top:56.25%;overflow:hidden;border-radius:5px;background:#0e0e0d}
+.f>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:var(--o,50% 50%);transform:scale(var(--s,1))}
+.f .cap{position:absolute;left:8px;top:6px;font:500 10px 'JetBrains Mono',monospace;color:#f3f1ec;background:rgba(14,14,13,.72);padding:1px 6px;border-radius:3px}
+.f .sub{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);background:#f3f1ec;color:#0e0e0d;font:600 clamp(8px,1.05vw,12px) Inter,sans-serif;padding:2px 8px;white-space:nowrap}
+.f .title{position:absolute;left:7%;top:12%;font:900 clamp(26px,5.2vw,64px)/.9 Inter,sans-serif;letter-spacing:-.05em;color:#f6f3ec;text-shadow:0 2px 24px rgba(0,0,0,.25)}
+.f .gate{position:absolute;right:3%;top:4%;font:500 clamp(7px,.85vw,10px) 'JetBrains Mono',monospace;color:#8d8a83}
+.f .gate b{color:#f3f1ec;font-weight:500}
+.f .box{position:absolute;border:1.5px dashed rgba(255,214,140,.9);border-radius:2px}
+.f .note{position:absolute;right:8px;bottom:6px;font:500 10px Inter,sans-serif;color:#f3f1ec;background:rgba(14,14,13,.72);padding:1px 6px;border-radius:3px}
+.warm{filter:sepia(.18) saturate(1.05) brightness(.82)}
+
+.info h3{font-size:15px;font-weight:700;margin:0;display:flex;justify-content:space-between;gap:8px}
+.info h3 span{font-weight:500;font-size:12.5px;color:var(--muted-foreground,#76736c);font-variant-numeric:tabular-nums}
+.info dl{margin:8px 0 0;display:grid;grid-template-columns:74px 1fr;gap:5px 10px;font-size:13px}
+.info dt{color:var(--muted-foreground,#76736c)}
+.info dd{margin:0}
+.info q{font-style:italic;quotes:"“" "”"}
+.real{color:var(--success,#2f7d4f)}.mo{color:var(--warning,#9a6b12)}.gen{color:var(--info,#2f5fa8)}
+
+/* discord window */
+.dc{position:absolute;inset:7% 6%;display:flex;background:#121211;border:1px solid #2c2b29;border-radius:6px;overflow:hidden;font:clamp(6px,.85vw,10px)/1.3 Inter,sans-serif;color:#d9d6cf}
+.dc .rail{width:6%;background:#0b0b0a;display:flex;flex-direction:column;align-items:center;gap:7%;padding-top:4%}
+.dc .rail i{width:62%;aspect-ratio:1;border-radius:35%;background:#2a2927}
+.dc .rail i:first-child{background:#3a3936}
+.dc .chan{width:21%;background:#171716;padding:3% 2.4%;display:flex;flex-direction:column;gap:4px;color:#8d8a83}
+.dc .chan b{color:#f3f1ec;margin-bottom:6px}
+.dc .vc{color:#f3f1ec;font-weight:600;margin-top:6px}
+.dc .m{display:flex;align-items:center;gap:5px;padding-left:6px}
+.dc .m i{width:11px;height:11px;border-radius:50%;background:#3a3936;flex:none}
+.dc .m.talk{color:#f3f1ec}.dc .m.talk i{box-shadow:0 0 0 1.5px #121211,0 0 0 3px #f3f1ec}
+.dc .stage{flex:1;display:flex;flex-direction:column;background:#0e0e0d}
+.dc .bar{padding:2% 3%;border-bottom:1px solid #2c2b29;color:#8d8a83}
+.dc .bar b{color:#f3f1ec;font-weight:600}
+.dc .share{flex:1;position:relative;margin:2.5%;border-radius:4px;overflow:hidden;outline:1.5px solid #f3f1ec}
+.dc .share img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:var(--o,50% 50%);transform:scale(var(--s,1))}
+.dc .live{position:absolute;right:6px;top:6px;font:600 9px Inter,sans-serif;background:#f3f1ec;color:#0e0e0d;padding:0 5px;border-radius:2px}
+
+/* code */
+.split{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr}
+.split .l{position:relative;overflow:hidden}
+.split .l img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:var(--o);transform:scale(var(--s))}
+.split pre{margin:0;padding:9% 6% 0 4%;font:clamp(5px,.66vw,8px)/1.6 'JetBrains Mono',monospace;color:#8d8a83;white-space:pre;overflow:hidden;border-left:1px solid #22221f}
+.split pre em{font-style:normal;color:#f3f1ec}
+.split pre .k{color:#f6c87a}
+.split pre .cur{display:inline-block;width:.55em;height:1.05em;background:#f3f1ec;vertical-align:-2px}
+
+.end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#0e0e0d;color:#f3f1ec}
+.end b{font:900 clamp(26px,4.4vw,52px) Inter,sans-serif;letter-spacing:-.05em}
+.end span{font-size:clamp(8px,1.1vw,13px)}
+.end small{font-size:clamp(7px,.85vw,10px);color:#8d8a83;margin-top:10px}
+
+.notes{margin-top:30px;font-size:13px;max-width:860px}
+.notes h2{font-size:15px;margin:18px 0 6px}
+.notes ul{margin:0;padding-left:18px}
+.notes li{margin:3px 0}
+@media(max-width:760px){.shot{grid-template-columns:1fr}}
 </style></head><body>
 
-<h1>outdraw · launch video, about 60 s</h1>
-<p class="lead">Four directions. Each frame says whether it comes from a <span class="real">real capture</span> of the app or is <span class="mo">motion</span> (HTML scenes). The rules come from <code>docs/launch-strategy.md</code>; the plan is <code>PLAN.md</code>. The screens are sketches and no direction is approved yet.</p>
+<h1>outdraw · launch film</h1>
+<p class="lead dim">Three rooms, three titles, one board. Like the Kolmi trailer's three years, each room opens on its place with one big word over it, then the camera goes into the board. Every board below is a real capture of the app (dark theme), taken on 20 Dec 2026 from typed lines; the film records the same lines spoken.</p>
+<div class="specs dim"><span><b>Length</b> 60 s</span><span><b>Format</b> 1920×1080, 30 fps</span><span><b>Language</b> English, burned-in captions</span><span><b>Mix</b> -14 LUFS, -1 dBTP</span><span><b>Look</b> warm photos with grain, then the board's own black</span></div>
 
-<!-- ================= D ================= -->
-<section>
-<h2><span class="k">D</span>The class first, then the other rooms<span class="pick">current preference</span></h2>
-<p class="pitch">Each room starts where it happens and the camera goes into the board. The class opens on a photo of a teacher; the camera pushes into the board behind her and cuts to outdraw's board in the same position (a match cut, as in the Kolmi trailer). The friends room opens on a Discord-style call and zooms into the shared screen, where the receipt and the meme appear.</p>
-<div class="grid">
-
-<article><div class="sc" style="background:#2b2925">
-  <svg viewBox="0 0 320 180">
-    <rect x="0" y="0" width="320" height="180" style="fill:#3a3731;stroke:none"/>
-    <rect x="0" y="138" width="320" height="42" style="fill:#2a2723;stroke:none"/>
-    <rect x="96" y="30" width="170" height="92" rx="2" style="fill:#151614;stroke:#5a5650;stroke-width:3"/>
-    <text x="112" y="58" font-size="15" style="fill:#e9e6df">the bot.</text>
-    <circle cx="66" cy="62" r="11" style="fill:#c9b8a4;stroke:none"/>
-    <path d="M46 138 C46 96 52 78 66 76 C80 78 86 96 86 138Z" style="fill:#4d5b6b;stroke:none"/>
-    <path d="M84 92 C94 84 100 70 108 60" style="stroke:#c9b8a4;stroke-width:4"/>
-    <rect x="20" y="150" width="70" height="8" style="fill:#5d554a;stroke:none"/><rect x="128" y="152" width="70" height="8" style="fill:#5d554a;stroke:none"/><rect x="236" y="150" width="70" height="8" style="fill:#5d554a;stroke:none"/>
-  </svg>
-  <div class="sub">okay. today: how a bot fixes its own code</div>
-</div><div class="meta"><b>1. A teacher, a classroom</b><span>0–3 s</span></div><p class="d">A photo: a teacher at a dark board, the class at the bottom of the frame. The voice starts over it. <span class="mo">generated image</span></p></article>
-
-<article><div class="sc" style="background:#2b2925">
-  <svg viewBox="0 0 320 180">
-    <rect x="0" y="0" width="320" height="180" style="fill:#3a3731;stroke:none"/>
-    <rect x="22" y="10" width="300" height="162" rx="3" style="fill:#151614;stroke:#5a5650;stroke-width:5"/>
-    <text x="52" y="62" font-size="26" style="fill:#e9e6df">the bot.</text>
-    <path d="M0 120 C10 110 18 104 26 100" style="stroke:#c9b8a4;stroke-width:9"/>
-  </svg>
-  <div class="sub">okay. today: how a bot fixes its own code</div>
-</div><div class="meta"><b>2. Push in to the board</b><span>3–6 s</span></div><p class="d">The camera moves into the board until it fills the frame; her hand leaves the edge. <span class="mo">motion</span></p></article>
-
-<article><div class="sc">
-  <div class="big">the bot.</div>
-  <div class="tag">gate · <i>NEW_SCENE</i></div>
-  <div class="sub">it runs the code. if it breaks…</div>
-</div><div class="meta"><b>3. Match cut: it is outdraw</b><span>6–8 s</span></div><p class="d">Same words in the same place, now on outdraw's board. The cut lands on a word, not on a pause. <span class="real">real capture</span></p></article>
-
-<article><div class="sc">
-  <svg viewBox="0 0 320 180"><path d="M40 70 C38 56 112 54 112 70 C112 86 41 86 40 70Z"/><text x="50" y="74" font-size="11">reads the error</text><path d="M112 76 C135 90 145 104 152 112"/><path d="M140 118 C138 104 196 102 196 118 C196 132 141 132 140 118Z"/><text x="153" y="122" font-size="11">decides</text><path d="M196 112 C212 98 222 88 230 78"/><path d="M220 70 C218 56 290 54 290 70 C290 86 221 86 220 70Z"/><text x="232" y="74" font-size="11">tries again</text><path d="M255 54 C200 20 120 20 78 52"/></svg>
-  <div class="tag">gate · <i>EVOLVE</i></div>
-  <div class="sub">it reads the error, decides, and tries again</div>
-</div><div class="meta"><b>4. The loop draws itself</b><span>8–18 s</span></div><p class="d">Each part of the sentence becomes a node. <span class="real">real capture</span></p></article>
-
-<article><div class="sc">
-  <svg viewBox="0 0 320 180"><path class="g" d="M40 70 C38 56 112 54 112 70 C112 86 41 86 40 70Z"/><text class="g" x="50" y="74" font-size="11">reads the error</text><path class="g" d="M112 76 C135 90 145 104 152 112"/><path class="g" d="M140 118 C138 104 196 102 196 118 C196 132 141 132 140 118Z"/><text class="g" x="153" y="122" font-size="11">decides</text><path class="g" d="M196 112 C212 98 222 88 230 78"/><path class="g" d="M220 70 C218 56 290 54 290 70 C290 86 221 86 220 70Z"/><text class="g" x="232" y="74" font-size="11">tries again</text><path class="g" d="M255 54 C200 20 120 20 78 52"/><path d="M255 86 C260 100 264 112 266 124"/><text x="212" y="140" font-size="11">tests pass · or 5 tries</text></svg>
-  <div class="tag">gate · <i>EVOLVE</i></div>
-  <div class="sub">…until the tests pass, or it gives up after five</div>
-</div><div class="meta"><b>5. The same board changes</b><span>18–25 s</span></div><p class="d">No new slide: the loop gains a way out. <span class="real">real capture</span></p></article>
-
-<article><div class="sc">
-  <svg viewBox="0 0 320 180"><path class="g" d="M40 70 C38 56 112 54 112 70 C112 86 41 86 40 70Z"/><path class="g" d="M140 118 C138 104 196 102 196 118 C196 132 141 132 140 118Z"/><path class="g" d="M220 70 C218 56 290 54 290 70 C290 86 221 86 220 70Z"/><path class="g" d="M255 54 C200 20 120 20 78 52"/><path class="g" d="M255 86 C260 100 264 112 266 124"/></svg>
-  <div class="cue" style="top:8%">profe · ask them when it should give up</div>
-  <div class="tag">gate · <i>WAIT</i></div>
-  <div class="sub">um… hold on</div>
-</div><div class="meta"><b>6. A pause changes nothing</b><span>25–32 s</span></div><p class="d">Filler and silence: the board holds. Only the teacher sees the Profe cue. <span class="real">real capture</span></p></article>
-
-<article><div class="sc">
-  <div class="dc">
-    <div class="rail"><i></i><i></i><i></i><i></i></div>
-    <div class="chan"><b>the group</b><span># general</span><span># memes</span><span class="vc">🔊 saturday</span><span class="m talk">marta</span><span class="m">leo</span><span class="m">you</span><span class="m">iker</span></div>
-    <div class="stage"><div class="bar">marta is sharing · outdraw</div><div class="shared"><div class="rcpt" style="left:28%;top:22%;width:44%;transform:rotate(-2deg) scale(.8)"><div class="row"><span>pizza, split 4</span><span>9.50</span></div><div class="row"><span>the "one" drink</span><span>21.00</span></div><hr><div class="row"><b>you owe marta</b><b>42.50</b></div></div></div></div>
-  </div>
-  <div class="sub">wait, marta paid for everything on saturday, right?</div>
-</div><div class="meta"><b>7. Friends: a call</b><span>32–35 s</span></div><p class="d">A Discord-style window: the voice channel, whoever speaks gets a ring, the board is the shared screen. <span class="mo">motion</span> frame around a <span class="real">real capture</span></p></article>
-
-<article><div class="sc">
-  <div class="rcpt" style="left:8%;top:30%;width:36%"><div class="row"><span>pizza, split 4</span><span>9.50</span></div><div class="row"><span>the "one" drink</span><span>21.00</span></div><hr><div class="row"><b>you owe marta</b><b>42.50</b></div></div>
-  <div class="meme" style="left:55%;top:22%;width:36%;height:56%"><span>me: i'll pay you back</span><span style="font-weight:400;color:#8d8a83;font-size:.8em">meme bank image</span><span>also me:</span></div>
-  <div class="sub">you said that in june.</div>
-</div><div class="meta"><b>8. Zoom into the shared screen</b><span>35–41 s</span></div><p class="d">The camera goes into the stream: the receipt, then a meme lands. <span class="real">real capture</span></p></article>
-
-<article><div class="sc">
-  <div class="big" style="font-size:clamp(14px,2.2vw,26px)">pitch.</div>
-  <svg viewBox="0 0 320 180"><path class="g" d="M70 150 H280 M70 150 V80"/><path d="M90 150 V132 M130 150 V122 M170 150 V110 M210 150 V96 M250 150 V84" style="stroke-width:9"/><text x="225" y="78" font-size="11">+38% / mo</text></svg>
-  <div class="sub">we grew every month since june</div>
-</div><div class="meta"><b>9. Pitch</b><span>41–45 s</span></div><p class="d">A chart that grows with each number said. Could open the same way: a stage photo, then into the screen. <span class="real">real capture</span></p></article>
-
-<article><div class="sc">
-  <svg viewBox="0 0 320 180" style="width:52%"><path d="M40 70 C38 56 112 54 112 70 C112 86 41 86 40 70Z"/><path d="M140 118 C138 104 196 102 196 118 C196 132 141 132 140 118Z"/><path d="M220 70 C218 56 290 54 290 70 C290 86 221 86 220 70Z"/></svg>
-  <div class="code">root = <em>Loop</em>([
-  <em>Step</em>("reads the error"),
-  <em>Step</em>("decides"),
-  <em>Step</em>("tries again")
-],
-  exit=<em>Exit</em>("tests pass · or 5 tries"<span class="cur"></span></div>
-</div><div class="meta"><b>10. What draws it: OpenUI</b><span>45–53 s</span></div><p class="d">The board on the left, the OpenUI Lang streaming on the right. <span class="real">real capture</span> of the stream</p></article>
-
-<article><div class="sc">
-  <div class="end"><b>outdraw</b><span class="hand" style="font-size:clamp(10px,1.4vw,16px);color:#f3f1ec">talk. it draws.</span><span style="margin-top:8px">rendered with OpenUI · built for Burn the Chat</span></div>
-</div><div class="meta"><b>11. End card</b><span>53–60 s</span></div><p class="d">Name, one line and OpenUI. <span class="mo">motion</span></p></article>
-
+<div class="tl">
+<svg viewBox="-44 0 1044 150" role="img" aria-label="Timeline of the 60 second film">
+  <!-- acts -->
+  <rect x="0" y="22" width="500" height="22" rx="3" fill="#d9c7a6"/>
+  <rect x="500" y="22" width="183" height="22" rx="3" fill="#b9c4d6"/>
+  <rect x="683" y="22" width="83" height="22" rx="3" fill="#c9d3bf"/>
+  <rect x="766" y="22" width="117" height="22" rx="3" fill="#d6d2ca"/>
+  <rect x="883" y="22" width="117" height="22" rx="3" fill="#3b3a37"/>
+  <text x="8" y="37">class.</text><text x="508" y="37">friends.</text><text x="691" y="37">pitch.</text><text x="774" y="37">OpenUI</text><text x="891" y="37" style="fill:#f3f1ec">end</text>
+  <!-- shots -->
+  <g fill="none" stroke="#8d8a83" stroke-width="1">
+    <path d="M42 48v6M92 48v6M267 48v6M400 48v6M525 48v6M708 48v6"/>
+  </g>
+  <!-- voice -->
+  <text class="lab" x="-44" y="72">voice</text>
+  <g fill="#1b1b19">
+    <rect x="13" y="64" width="70" height="8" rx="2"/><rect x="100" y="64" width="160" height="8" rx="2"/><rect x="275" y="64" width="115" height="8" rx="2"/><rect x="408" y="64" width="38" height="8" rx="2"/>
+    <rect x="520" y="64" width="110" height="8" rx="2"/><rect x="640" y="64" width="38" height="8" rx="2"/><rect x="700" y="64" width="70" height="8" rx="2"/>
+  </g>
+  <!-- gate -->
+  <text class="lab" x="-44" y="94">gate</text>
+  <g font-family="JetBrains Mono,monospace" font-size="8.5">
+    <text x="92" y="94">NEW_SCENE</text><text x="267" y="94">EVOLVE</text><text x="400" y="94">WAIT</text><text x="525" y="94">NEW_SCENE</text><text x="708" y="94">NEW_SCENE</text>
+  </g>
+  <!-- music curve -->
+  <text class="lab" x="-44" y="118">music</text>
+  <path d="M30 140 C60 140 80 132 100 132 L260 134 C268 124 272 122 280 124 L400 128 C408 120 412 118 420 118 C450 118 470 122 500 112 C520 108 515 128 530 130 L760 128 C768 116 780 112 800 114 L860 116 C875 117 878 140 883 140 L1000 140" fill="none" stroke="#9a6b12" stroke-width="1.6"/>
+  <!-- seconds -->
+  <g class="lab"><text x="0" y="12">0 s</text><text x="160" y="12">10</text><text x="327" y="12">20</text><text x="493" y="12">30</text><text x="660" y="12">40</text><text x="827" y="12">50</text><text x="975" y="12">60</text></g>
+</svg>
+<div class="legend dim"><span>Bars: who speaks.</span><span>Gate: the app's own decision at that moment.</span><span>Music: low under speech, a lift in the gaps where the picture turns, silence before the logo.</span></div>
 </div>
-<p class="note">The classroom is a sketch of a generated photo. The component names in the code shots are placeholders: the film shows whatever the real stream sends.</p>
-</section>
 
-<!-- ================= A ================= -->
-<section>
-<h2><span class="k">A</span>A trip that draws itself</h2>
-<p class="pitch">One real conversation between friends. The same board changes with each sentence, a pause changes nothing, and a new topic opens a new scene. It shows the gate (<i>WAIT / EVOLVE / NEW_SCENE</i>) from start to end.</p>
-<div class="grid">
+<!-- ================= CLASS ================= -->
+<div class="act"><h2>class.</h2><span class="dim">0–30 s · a teacher explains, the board draws and changes with her</span></div>
 
-<article><div class="sc">
-  <div class="big">lisbon.</div>
-  <div class="tag">gate · <i>NEW_SCENE</i></div>
-  <div class="sub">okay so… lisbon.</div>
-</div><div class="meta"><b>1. No logo, a voice</b><span>0–4 s</span></div><p class="d">Black, someone starts talking and the first word lands on the board. <span class="real">real capture</span></p></article>
-
-<article><div class="sc">
-  <div class="big" style="font-size:clamp(14px,2.2vw,26px)">lisbon.</div>
-  <svg viewBox="0 0 320 180"><path d="M30 108 C110 104 210 111 292 106"/><path d="M40 101v14M120 101v14M200 101v14M280 101v14"/><text x="31" y="132" font-size="12">fri</text><text x="111" y="132" font-size="12">sat</text><text x="191" y="132" font-size="12">sun</text><text x="268" y="132" font-size="12">mon</text><path d="M40 90 C110 86 200 93 280 89" /><text x="150" y="82" font-size="11">all of us</text></svg>
-  <div class="tag">gate · <i>EVOLVE</i></div>
-  <div class="sub">we fly friday, back on monday</div>
-</div><div class="meta"><b>2. The sentence becomes a line</b><span>4–14 s</span></div><p class="d">A line of days draws itself. <span class="real">real capture</span></p></article>
-
-<article><div class="sc">
-  <div class="big" style="font-size:clamp(14px,2.2vw,26px)">lisbon.</div>
-  <svg viewBox="0 0 320 180"><path class="g" d="M30 108 C110 104 210 111 292 106"/><path class="g" d="M40 101v14M120 101v14M200 101v14M280 101v14"/><text class="g" x="31" y="132" font-size="12">fri</text><text class="g" x="191" y="132" font-size="12">sun</text><text class="g" x="268" y="132" font-size="12">mon</text><text x="111" y="132" font-size="12">sat</text><path d="M101 124 C98 112 140 110 139 124 C138 138 99 139 101 124Z"/><path class="g" d="M40 90 C110 86 200 93 280 89"/><path d="M120 72 C170 70 220 75 280 71"/><text x="150" y="64" font-size="11">leo</text></svg>
-  <div class="tag">gate · <i>EVOLVE</i></div>
-  <div class="sub">leo only lands on saturday</div>
-</div><div class="meta"><b>3. The same board changes</b><span>14–24 s</span></div><p class="d">Saturday gets circled and Leo's line appears. <span class="real">real capture</span></p></article>
-
-<article><div class="sc">
-  <div class="big" style="font-size:clamp(14px,2.2vw,26px)">lisbon.</div>
-  <svg viewBox="0 0 320 180"><path class="g" d="M30 108 C110 104 210 111 292 106"/><path class="g" d="M40 101v14M120 101v14M200 101v14M280 101v14"/><path class="g" d="M120 72 C170 70 220 75 280 71"/><path class="g" d="M40 90 C110 86 200 93 280 89"/></svg>
-  <div class="tag">gate · <i>WAIT</i></div>
-  <div class="sub">uhh… wait, hold on</div>
-</div><div class="meta"><b>4. A pause changes nothing</b><span>24–28 s</span></div><p class="d">Filler and silence: the board holds. <span class="real">real capture</span></p></article>
-
-<article><div class="sc">
-  <div class="rcpt" style="left:30%;top:16%;width:40%">
-    <div style="text-align:center;margin-bottom:4px">the airbnb. the damage</div>
-    <div class="row"><span>4 nights, split 4</span><span>96.00</span></div>
-    <div class="row"><span>cleaning "fee"</span><span>12.50</span></div>
-    <div class="row"><span>leo, 3 nights</span><span>−24.00</span></div><hr>
-    <div class="row"><b>you owe marta</b><b>84.50</b></div>
+<div class="shot">
+  <div class="frames two">
+    <div class="f"><img class="warm" src="frames/ref-kolmi-9.jpg" alt="Kolmi trailer frame: a laptop on a wooden desk in warm light through blinds"><div class="cap">reference · Kolmi trailer, a year over a photo</div></div>
+    <div class="f" style="background:#3b342a">
+      <svg viewBox="0 0 320 180" style="position:absolute;inset:0;width:100%;height:100%">
+        <defs><linearGradient id="sun" x1="0" x2="1"><stop offset="0" stop-color="#e8c890" stop-opacity=".35"/><stop offset="1" stop-color="#e8c890" stop-opacity="0"/></linearGradient></defs>
+        <rect width="320" height="180" fill="#4a4033"/>
+        <g fill="url(#sun)"><path d="M0 20 L120 0 L150 0 L0 46Z"/><path d="M0 60 L170 0 L200 0 L0 86Z"/><path d="M0 100 L220 0 L250 0 L0 126Z"/></g>
+        <rect x="104" y="30" width="176" height="96" rx="2" fill="#141513" stroke="#6b5f4e" stroke-width="3"/>
+        <circle cx="78" cy="66" r="11" fill="#c4ab8f"/><path d="M58 150 C58 104 64 84 78 82 C92 84 98 104 98 150Z" fill="#2f3a46"/>
+        <path d="M96 98 C104 90 110 80 116 72" stroke="#c4ab8f" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <rect x="0" y="146" width="320" height="34" fill="#2b241c"/>
+        <rect x="18" y="154" width="74" height="7" fill="#5c4d3b"/><rect x="128" y="156" width="74" height="7" fill="#5c4d3b"/><rect x="236" y="154" width="74" height="7" fill="#5c4d3b"/>
+        <rect x="104" y="30" width="176" height="96" fill="none" stroke="#ffd68c" stroke-dasharray="4 3" stroke-width="1"/>
+      </svg>
+      <div class="title">class.</div>
+      <div class="cap">composition · to generate</div>
+      <div class="sub">okay. today: how a bot fixes its own code</div>
+    </div>
   </div>
-  <div class="tag">gate · <i>NEW_SCENE</i></div>
-  <div class="sub">wait, who paid the airbnb?</div>
-</div><div class="meta"><b>5. New topic, new scene</b><span>28–42 s</span></div><p class="d">A Gen-Z receipt that already knows Leo lands on Saturday. <span class="real">real capture</span></p></article>
-
-<article><div class="sc">
-  <div class="rcpt" style="left:5%;top:20%;width:36%">
-    <div class="row"><span>4 nights, split 4</span><span>96.00</span></div>
-    <div class="row"><span>cleaning "fee"</span><span>12.50</span></div><hr>
-    <div class="row"><b>you owe marta</b><b>84.50</b></div>
-  </div>
-  <div class="code">root = <em>Receipt</em>(
-  title="the airbnb. the damage",
-  items=[
-    <em>Item</em>("4 nights, split 4", 96.00),
-    <em>Item</em>("cleaning \"fee\"", 12.50),
-    <em>Item</em>("leo, 3 nights", -24.00)
-  ],
-  total=<em>Total</em>("you owe marta"<span class="cur"></span></div>
-</div><div class="meta"><b>6. What draws it</b><span>42–52 s</span></div><p class="d">The board on the left, the OpenUI Lang on the right. <span class="real">real capture</span> of the stream</p></article>
-
-<article><div class="sc">
-  <div class="end"><b>outdraw</b><span class="hand" style="font-size:clamp(10px,1.4vw,16px);color:#f3f1ec">talk. it draws.</span><span style="margin-top:8px">rendered with OpenUI · built for Burn the Chat</span></div>
-</div><div class="meta"><b>7. End card</b><span>52–60 s</span></div><p class="d">Name, one line and OpenUI. <span class="mo">motion</span></p></article>
-
+  <div class="info"><h3>1. A classroom, one word <span>0.0–2.5 s</span></h3><dl>
+    <dt>Picture</dt><dd>A teacher at a dark, empty chalkboard, late-afternoon light through blinds, the first desks at the bottom of the frame. «class.» set over it, the way «1899» sits over the paper in the Kolmi trailer.</dd>
+    <dt>Camera</dt><dd>Already drifting in, very slow (2 % over the shot).</dd>
+    <dt>Voice</dt><dd>Teacher, from 0.8 s: <q>Okay. Today: how a bot fixes its own code.</q></dd>
+    <dt>Sound</dt><dd>Room tone, chalk tap on «code». No music yet.</dd>
+    <dt>Source</dt><dd><span class="gen">generated photo</span>, graded like the Kolmi photos (warm, grain 0.45). The dashed box is the board that the next shots match.</dd>
+  </dl></div>
 </div>
-</section>
 
-<!-- ================= B ================= -->
-<section>
-<h2><span class="k">B</span>Same voice, different rooms</h2>
-<p class="pitch">Follows the landing: class, friends and pitch, about 12 s each with its own pack. It needs three recordings, and the Discord bot has not been tested with a real call yet.</p>
-<div class="grid">
-
-<article><div class="sc">
-  <div class="big">class.</div>
-  <svg viewBox="0 0 320 180"><path d="M60 120 C58 108 118 106 118 120 C118 134 61 134 60 120Z"/><text x="70" y="124" font-size="11">reads the error</text><path d="M120 122 C150 128 160 140 175 146"/><path d="M162 150 C160 140 210 138 210 150 C210 162 163 162 162 150Z"/><text x="172" y="154" font-size="11">decides</text><path d="M212 146 C235 132 245 126 255 122"/><path d="M240 120 C238 108 300 106 300 120 C300 134 241 134 240 120Z"/><text x="250" y="124" font-size="11">tries again</text></svg>
-  <div class="cue">profe · ask them what happens next?</div>
-  <div class="sub">the bot reads the error, decides, and tries again</div>
-</div><div class="meta"><b>1. Class</b><span>0–16 s</span></div><p class="d">A teacher explains and the Elastic pack draws the loop, with the Profe cue. <span class="real">real capture</span></p></article>
-
-<article><div class="sc">
-  <div class="big">friends.</div>
-  <div class="rcpt" style="left:34%;top:44%;width:34%"><div class="row"><span>pizza, split 4</span><span>9.50</span></div><div class="row"><span>the "one" drink</span><span>21.00</span></div><hr><div class="row"><b>you owe marta</b><b>42.50</b></div></div>
-  <div class="room">discord · saturday</div>
-  <div class="sub">marta paid for everything, right?</div>
-</div><div class="meta"><b>2. Friends</b><span>16–32 s</span></div><p class="d">A call; a receipt and then a tier list. <span class="mo">illustration</span> until Discord is tested for real</p></article>
-
-<article><div class="sc">
-  <div class="big">pitch.</div>
-  <svg viewBox="0 0 320 180"><path class="g" d="M70 150 H280 M70 150 V80"/><path d="M90 150 V132 M130 150 V122 M170 150 V110 M210 150 V96 M250 150 V84" style="stroke-width:9"/><text x="225" y="78" font-size="11">+38% / mo</text></svg>
-  <div class="sub">we grew every month since june</div>
-</div><div class="meta"><b>3. Pitch</b><span>32–46 s</span></div><p class="d">The chart grows with each number said. <span class="real">real capture</span></p></article>
-
-<article><div class="sc">
-  <div class="code" style="left:8%;right:auto;width:84%;top:18%">root = <em>Steps</em>([
-  <em>Step</em>("reads the error"),
-  <em>Step</em>("decides"),
-  <em>Step</em>("tries again", loop=true)
-])<span class="cur"></span></div>
-</div><div class="meta"><b>4. OpenUI underneath</b><span>46–53 s</span></div><p class="d">The three rooms shrink and the language that draws them stays. <span class="real">real capture</span> of the stream</p></article>
-
-<article><div class="sc">
-  <div class="end"><b>outdraw</b><span class="hand" style="font-size:clamp(10px,1.4vw,16px);color:#f3f1ec">same voice, different rooms.</span><span style="margin-top:8px">rendered with OpenUI · built for Burn the Chat</span></div>
-</div><div class="meta"><b>5. End card</b><span>53–60 s</span></div><p class="d">The three rooms as thumbnails behind the name. <span class="mo">motion</span></p></article>
-
-</div>
-</section>
-
-<!-- ================= C ================= -->
-<section>
-<h2><span class="k">C</span>Burn the feed</h2>
-<p class="pitch">Takes the contest's name literally: the same conversation in a chat, where the chart gets buried, burns and comes back as a board. The strongest first seconds, but another entry for the same jury already opens by burning a chat.</p>
-<div class="grid">
-
-<article><div class="sc">
-  <div class="feed">
-    <div class="u">ok so lisbon, we fly friday</div>
-    <div>Great! Here's a timeline of your trip:<div class="mini"></div></div>
-    <div class="u">leo only lands saturday</div>
-    <div>Updated timeline:<div class="mini"></div></div>
-    <div class="u">who paid the airbnb??</div>
-    <div>Here's the breakdown…</div>
+<div class="shot">
+  <div class="frames two">
+    <div class="f" style="background:#3b342a">
+      <svg viewBox="0 0 320 180" style="position:absolute;inset:0;width:100%;height:100%">
+        <rect width="320" height="180" fill="#4a4033"/>
+        <rect x="18" y="8" width="300" height="164" rx="3" fill="#141513" stroke="#6b5f4e" stroke-width="6"/>
+        <path d="M0 132 C8 122 14 116 22 112" stroke="#c4ab8f" stroke-width="10" fill="none" stroke-linecap="round"/>
+      </svg>
+      <div class="cap">end of the push-in</div>
+    </div>
+    <div class="f"><img src="frames/class-loop.jpg" style="--o:50% 33%;--s:1.18" alt="outdraw board, dark theme, a hand-drawn loop diagram titled Self-Healing Code Loop"><div class="gate">gate · <b>NEW_SCENE</b></div><div class="cap">after the cut</div></div>
   </div>
-</div><div class="meta"><b>1. The chat buries everything</b><span>0–6 s</span></div><p class="d">Each answer pushes the last one up and the scroll speeds up. <span class="mo">motion</span></p></article>
-
-<article><div class="sc">
-  <div class="feed" style="opacity:.55">
-    <div class="u">ok so lisbon, we fly friday</div>
-    <div>Great! Here's a timeline:<div class="mini"></div></div>
-    <div class="u">leo only lands saturday</div>
-  </div>
-  <div class="burn"></div>
-</div><div class="meta"><b>2. It burns</b><span>6–10 s</span></div><p class="d">The feed burns from the bottom up. <span class="mo">motion</span></p></article>
-
-<article><div class="sc">
-  <div class="big" style="font-size:clamp(14px,2.2vw,26px)">lisbon.</div>
-  <svg viewBox="0 0 320 180"><path d="M30 108 C110 104 210 111 292 106"/><path d="M40 101v14M120 101v14M200 101v14M280 101v14"/><text x="111" y="132" font-size="12">sat</text><path d="M101 124 C98 112 140 110 139 124 C138 138 99 139 101 124Z"/><path d="M120 72 C170 70 220 75 280 71"/><text x="150" y="64" font-size="11">leo</text></svg>
-  <div class="sub">leo only lands on saturday</div>
-</div><div class="meta"><b>3. Back as a board</b><span>10–40 s</span></div><p class="d">From here it follows A: the same board changes, the pause, the receipt. <span class="real">real capture</span></p></article>
-
-<article><div class="sc">
-  <div class="code" style="left:8%;right:auto;width:84%;top:22%">root = <em>Timeline</em>(
-  days=["fri","sat","sun","mon"],
-  lanes=[<em>Lane</em>("all of us","fri"), <em>Lane</em>("leo","sat")]
-)<span class="cur"></span></div>
-</div><div class="meta"><b>4. OpenUI</b><span>40–52 s</span></div><p class="d">The language that draws the board, streaming. <span class="real">real capture</span></p></article>
-
-<article><div class="sc">
-  <div class="end"><b>outdraw</b><span class="hand" style="font-size:clamp(10px,1.4vw,16px);color:#f3f1ec">burn the feed. keep the board.</span><span style="margin-top:8px">rendered with OpenUI · built for Burn the Chat</span></div>
-</div><div class="meta"><b>5. End card</b><span>52–60 s</span></div><p class="d">The name comes out of the embers. <span class="mo">motion</span></p></article>
-
+  <div class="info"><h3>2. Into the board, match cut <span>2.5–5.5 s</span></h3><dl>
+    <dt>Camera</dt><dd>Push in on the board until its black fills the frame; her hand leaves the left edge. Cut on the word «code» to outdraw's board at the same size, black on black.</dd>
+    <dt>Voice</dt><dd><q>It runs the code…</q></dd>
+    <dt>Sound</dt><dd>Room tone thins out under the push; on the cut, a soft paper slide and the room drops to silence.</dd>
+    <dt>Cut</dt><dd>Grain and grade end before the cut, so the type does not change weight across it (a lesson from the Kolmi trailer).</dd>
+    <dt>Source</dt><dd><span class="mo">motion</span> on the photo, then <span class="real">real capture</span>.</dd>
+  </dl></div>
 </div>
-</section>
 
-<p class="note">The screens are sketches: the final cut uses outdraw's real interface.</p>
+<div class="shot">
+  <div class="frames two">
+    <div class="f"><img src="frames/class-loop.jpg" style="--o:36% 32%;--s:3.2" alt="Close-up of the first two nodes of the loop"><div class="cap">start</div><div class="sub">…and if it breaks, it reads the error…</div></div>
+    <div class="f"><img src="frames/class-loop.jpg" style="--o:50% 36%;--s:1.75" alt="The whole loop diagram"><div class="cap">end</div><div class="sub">…decides what to change, and tries again.</div></div>
+  </div>
+  <div class="info"><h3>3. The loop draws itself <span>5.5–16 s</span></h3><dl>
+    <dt>Picture</dt><dd>Real board: Write code → Run in sandbox → Passes? → Read error → Plan fix, with the «fails» arrow back. Excalidraw pack, dark theme, which reads as chalk.</dd>
+    <dt>Camera</dt><dd>Starts close on the first nodes and follows each stroke as it lands, then eases out to the whole loop as the return arrow closes it.</dd>
+    <dt>Voice</dt><dd><q>…and if it breaks, it reads the error, decides what to change, and tries again.</q></dd>
+    <dt>Sound</dt><dd>One soft chalk scratch per node group, not per line; music enters under it at 9 s, 20 dB under the voice.</dd>
+    <dt>Source</dt><dd><span class="real">real capture</span></dd>
+  </dl></div>
+</div>
+
+<div class="shot">
+  <div class="frames two">
+    <div class="f"><img src="frames/class-evolve-mid.jpg" style="--o:30% 30%;--s:1.6" alt="The board while it updates"><div class="gate">gate · <b>EVOLVE</b></div><div class="cap">updating</div></div>
+    <div class="f"><img src="frames/class-evolve.jpg" style="--o:24% 30%;--s:1.5" alt="The updated loop with a five-try cap and termination rules"><div class="cap">end</div><div class="sub">…or it gives up after five tries.</div></div>
+  </div>
+  <div class="info"><h3>4. Same board, one more idea <span>16–24 s</span></h3><dl>
+    <dt>Picture</dt><dd>The same scene updates: the title becomes «Self-Healing Code Loop (with 5-Try Cap)», a «tries ≥ 5» branch and a «Loop Termination Rules» block appear. No new slide.</dd>
+    <dt>Camera</dt><dd>Pulls back slowly to reveal the new branch and the rules underneath.</dd>
+    <dt>Voice</dt><dd><q>And it keeps going until the tests pass… or it gives up after five tries.</q></dd>
+    <dt>Sound</dt><dd>One short dry tick when the gate says <code>EVOLVE</code>; music lifts 2 dB in the gap after «tries».</dd>
+    <dt>Source</dt><dd><span class="real">real capture</span>. The model rewrites some labels on every update; pick the take where it changes least.</dd>
+  </dl></div>
+</div>
+
+<div class="shot">
+  <div class="frames">
+    <div class="f"><img src="frames/class-evolve.jpg" style="--o:26% 34%;--s:1.35;filter:brightness(.92)" alt="The board holding still"><div class="gate">gate · <b>WAIT</b></div><div class="note" style="left:8px;right:auto;top:auto;bottom:22%;background:rgba(243,241,236,.1)">profe · ask them when it should give up</div><div class="sub">um… hold on.</div></div>
+  </div>
+  <div class="info"><h3>5. A pause changes nothing <span>24–30 s</span></h3><dl>
+    <dt>Picture</dt><dd>The board does not move. A private Profe cue fades in at the edge (only the teacher's screen shows it).</dd>
+    <dt>Camera</dt><dd>Locked. The stillness is the point.</dd>
+    <dt>Voice</dt><dd><q>Um… hold on.</q> then 2 s of quiet.</dd>
+    <dt>Sound</dt><dd>Nothing over room tone; music holds low.</dd>
+    <dt>Source</dt><dd><span class="real">real capture</span>. The Profe cue only shows in a spoken session, so this shot has to be recorded with the mic, not typed.</dd>
+  </dl></div>
+</div>
+
+<!-- ================= FRIENDS ================= -->
+<div class="act"><h2>friends.</h2><span class="dim">30–41 s · a call, the shared board, a receipt and a meme</span></div>
+
+<div class="shot">
+  <div class="frames">
+    <div class="f" style="background:#0b0b0a">
+      <div class="dc">
+        <div class="rail"><i></i><i></i><i></i><i></i></div>
+        <div class="chan"><b>the group</b><span># general</span><span># memes</span><span class="vc">🔊 saturday</span><span class="m talk"><i></i>you</span><span class="m"><i></i>marta</span><span class="m"><i></i>leo</span><span class="m"><i></i>iker</span></div>
+        <div class="stage"><div class="bar"><b>marta</b> is sharing · outdraw</div><div class="share"><img src="frames/friends-receipt.jpg" style="--o:50% 40%;--s:1.25" alt="Shared screen with a receipt and a meme"><span class="live">LIVE</span></div></div>
+      </div>
+      <div class="title" style="top:auto;bottom:10%;left:4%;font-size:clamp(22px,4vw,48px)">friends.</div>
+      <div class="sub" style="left:62%">wait, marta paid for everything on saturday, right?</div>
+    </div>
+  </div>
+  <div class="info"><h3>6. A call <span>30–33 s</span></h3><dl>
+    <dt>Picture</dt><dd>A Discord-style window: a voice channel, a ring on whoever speaks, Marta's screen share is the board. «friends.» lands like «class.» did.</dd>
+    <dt>Camera</dt><dd>Starts wide on the window, already moving towards the shared screen.</dd>
+    <dt>Voice</dt><dd>A friend: <q>wait, marta paid for everything on saturday, right?</q></dd>
+    <dt>Sound</dt><dd>Music dips out; the voice is slightly compressed like a call; a soft join blip.</dd>
+    <dt>Source</dt><dd><span class="mo">motion</span> window around a <span class="real">real capture</span>. Either test the Discord bot in a real call first or mark the window «illustrated», as the landing does.</dd>
+  </dl></div>
+</div>
+
+<div class="shot">
+  <div class="frames two">
+    <div class="f"><img src="frames/friends-receipt.jpg" style="--o:50% 10.7%;--s:4" alt="Close-up of the receipt: marta's ledger, pizza, uber ride, that one drink, total due immediately"><div class="gate">gate · <b>NEW_SCENE</b></div><div class="cap">receipt</div></div>
+    <div class="f"><img src="frames/friends-meme.jpg" style="--o:50% 62%;--s:1.45" alt="Meme of an orange cat captioned i'll pay her back, you said that in june"><div class="cap">meme</div><div class="sub">i'll pay her back. — you said that in june.</div></div>
+  </div>
+  <div class="info"><h3>7. Into the shared screen <span>33–39 s</span></h3><dl>
+    <dt>Picture</dt><dd>The receipt prints itself («marta's ledger (saturday)», «she remembers every single cent»). On the next line the board answers with a meme: «'i'll pay her back' (you said that in june)».</dd>
+    <dt>Camera</dt><dd>Through the share into the board, close on the receipt; a quick tilt down as the meme drops in.</dd>
+    <dt>Voice</dt><dd>You: <q>i'll pay her back.</q> Another friend: <q>you said that in june.</q></dd>
+    <dt>Sound</dt><dd>A thermal-printer chirp under a second long for the receipt, one pop for the meme, a short laugh from the call.</dd>
+    <dt>Source</dt><dd><span class="real">real capture</span>, Gen-Z pack, browser mic. Both cats come from the meme bank.</dd>
+  </dl></div>
+</div>
+
+<!-- ================= PITCH ================= -->
+<div class="act"><h2>pitch.</h2><span class="dim">39–45 s · one number at a time</span></div>
+
+<div class="shot">
+  <div class="frames two">
+    <div class="f" style="background:#22201c">
+      <svg viewBox="0 0 320 180" style="position:absolute;inset:0;width:100%;height:100%">
+        <rect width="320" height="180" fill="#1d1b18"/>
+        <rect x="70" y="20" width="190" height="104" fill="#0e0e0d" stroke="#3b3833" stroke-width="2"/>
+        <circle cx="60" cy="120" r="9" fill="#a88f73"/><path d="M44 180 C44 146 50 132 60 130 C70 132 76 146 76 180Z" fill="#26303a"/>
+        <g fill="#2b2824"><circle cx="40" cy="176" r="14"/><circle cx="110" cy="178" r="15"/><circle cx="180" cy="176" r="14"/><circle cx="250" cy="178" r="15"/><circle cx="300" cy="176" r="13"/></g>
+        <rect x="70" y="20" width="190" height="104" fill="none" stroke="#ffd68c" stroke-dasharray="4 3"/>
+      </svg>
+      <div class="title" style="font-size:clamp(22px,4vw,48px)">pitch.</div>
+      <div class="cap">composition · to generate</div>
+    </div>
+    <div class="f"><img src="frames/pitch-chart.jpg" style="--o:50% 55%;--s:1.7" alt="Bar chart of monthly users from June to September, 1,200 to 3,600"><div class="cap">after the push</div><div class="sub">…twenty-six… thirty-six hundred</div></div>
+  </div>
+  <div class="info"><h3>8. A stage, then the chart <span>39–45 s</span></h3><dl>
+    <dt>Picture</dt><dd>A founder on a small stage, the screen behind; «pitch.». Push into the screen and cut to the real chart: one bar per month, 1.2k to 3.6k.</dd>
+    <dt>Camera</dt><dd>Same move as the class, faster: 1.5 s on the stage, then the chart.</dd>
+    <dt>Voice</dt><dd><q>We grew every month since June: twelve hundred, eighteen hundred, twenty-six hundred… thirty-six hundred last month.</q></dd>
+    <dt>Sound</dt><dd>A light tick per bar, the music climbs with the bars.</dd>
+    <dt>Source</dt><dd><span class="gen">generated photo</span>, then <span class="real">real capture</span> (Elastic pack).</dd>
+  </dl></div>
+</div>
+
+<!-- ================= OPENUI ================= -->
+<div class="act"><h2>OpenUI</h2><span class="dim">45–53 s · what the board is made of</span></div>
+
+<div class="shot">
+  <div class="frames">
+    <div class="f"><div class="split">
+      <div class="l"><img src="frames/class-loop.jpg" style="--o:50% 36%;--s:2.1" alt="The loop board"></div>
+<pre><span class="k">root</span> = <em>Board</em>([h, fig, st])
+<span class="k">h</span> = <em>Heading</em>("Self-Healing Code Loop")
+<span class="k">fig</span> = <em>Figure</em>("Automated Repair Cycle",
+  [a1, arr1, a2, arr2, a3, arr3], "row")
+<span class="k">a1</span> = <em>Area</em>("1. Execute", [c1], "blue", "terminal")
+<span class="k">c1</span> = <em>Chip</em>("Run script", "cyan", "play")
+<span class="k">arr1</span> = <em>Arrow</em>("crash", false)
+<span class="k">a2</span> = <em>Area</em>("2. Diagnose", [c2], "red", "bug")
+<span class="k">c2</span> = <em>Chip</em>("Parse error traceback", "amber")
+<span class="k">arr2</span> = <em>Arrow</em>("analyze", false)
+<span class="k">a3</span> = <em>Area</em>("3. Repair", [c3], "green", "brain")
+<span class="k">arr3</span> = <em>Arrow</em>("re-run", false)<span class="cur"></span></pre>
+    </div></div>
+  </div>
+  <div class="info"><h3>9. The language underneath <span>45–53 s</span></h3><dl>
+    <dt>Picture</dt><dd>The class board slides left; on the right, the OpenUI Lang that drew it streams in, line by line, at the speed it arrived.</dd>
+    <dt>Camera</dt><dd>Slow drift right, following the cursor.</dd>
+    <dt>Voice</dt><dd>None, or one narrator line: <q>Every board is OpenUI, streamed as you talk.</q></dd>
+    <dt>Sound</dt><dd>Light keys, quieter with each repeat; music back up to its full level.</dd>
+    <dt>Source</dt><dd><span class="real">real capture</span> of the stream. The text here is a real stream for the same sentence (Elastic pack); the film pairs each board with its own stream.</dd>
+  </dl></div>
+</div>
+
+<div class="shot">
+  <div class="frames">
+    <div class="f"><div class="end"><b>outdraw</b><span>talk. it draws.</span><small>rendered with OpenUI · built for Burn the Chat</small></div></div>
+  </div>
+  <div class="info"><h3>10. End card <span>53–60 s</span></h3><dl>
+    <dt>Picture</dt><dd>The board fades to its black; the name, one line, the OpenUI credit and the link.</dd>
+    <dt>Sound</dt><dd>Music clears over the last second, then a soft air bloom, a short riser and one tonal hit on the name, as in the Kolmi ending.</dd>
+    <dt>Source</dt><dd><span class="mo">motion</span></dd>
+  </dl></div>
+</div>
+
+<div class="notes">
+  <h2>What the captures showed</h2>
+  <ul>
+    <li>Dark theme with the Excalidraw pack reads as chalk on a blackboard, which is what makes the match cut work. The Elastic pack in light theme looks like a document instead (<code>frames/light-elastic-loop.jpg</code>).</li>
+    <li>The second class line updated the same scene, as the film needs. The model also renamed a few labels, so the take matters.</li>
+    <li>The Gen-Z pack returned a receipt and a meme on the first line, and a new meme that quoted «you said that in june» on the second.</li>
+    <li>Typed lines skip the gate; the recorded film uses the mic so the gate labels are real decisions.</li>
+  </ul>
+  <h2>Still to make</h2>
+  <ul>
+    <li>Two photos: the classroom and the stage, with an empty dark board or screen where the dashed box is.</li>
+    <li>The spoken takes for each room, then the cut and the mix (<a href="sound.md">sound.md</a>).</li>
+  </ul>
+</div>
 </body></html>

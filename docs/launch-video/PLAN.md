@@ -1,7 +1,7 @@
 # Launch video plan
 
 A working plan for outdraw's Burn the Chat video. Nothing here is recorded or approved yet. The
-storyboard with all the directions is [storyboard.html](storyboard.html) and the sound plan is
+storyboard is [storyboard.html](storyboard.html) and the sound plan is
 [sound.md](sound.md). The reasoning behind the entry is in [../launch-strategy.md](../launch-strategy.md).
 
 ## What the entry needs
@@ -20,26 +20,30 @@ The teacher's board carries most of the minute. The other rooms from the landing
 pitch) follow as a short beat, so a viewer understands the same voice works anywhere, without
 taking the focus off the class. The friends room is where the memes show up.
 
-Directions A, B and C are in the storyboard for comparison. D is the current preference, not a
+Directions A, B and C are in [directions.html](directions.html) for comparison. D is the current preference, not a
 decision.
 
 Each room starts where it happens and the camera goes into the board. The class opens on a photo
 of a teacher and match-cuts to outdraw's board, the way the Kolmi trailer cut from a laptop to a
 sheet of paper. The friends room opens on a Discord-style call and zooms into the shared screen.
 
+The shot-by-shot version, with real captures of each board, camera moves and sound, is
+[storyboard.html](storyboard.html). In short:
+
 | Time | Picture | Source |
 |---|---|---|
-| 0–3 s | A photo of a teacher at a dark board in a classroom. Her voice starts: "Okay. Today: how a bot fixes its own code." | generated image |
-| 3–6 s | The camera pushes into the board until it fills the frame. "the bot." is written on it. | motion |
-| 6–8 s | Match cut: the same words in the same place, now on outdraw's board. The cut lands on a word. | real capture |
-| 8–18 s | "It reads the error, decides, and tries again." The loop draws itself. | real capture |
-| 18–25 s | "…until the tests pass, or it gives up after five." The same loop gains a way out (`EVOLVE`). | real capture |
-| 25–32 s | "Um… hold on." The board stays still (`WAIT`). A private Profe cue appears in the corner. | real capture |
-| 32–35 s | A Discord-style call: the voice channel, a ring on whoever speaks, the board as the shared screen. "Wait, Marta paid for everything on Saturday, right?" | motion frame around a real capture |
-| 35–41 s | The camera goes into the shared screen: the receipt, then a meme. "You said that in June." | real capture (browser mic) |
-| 41–45 s | "pitch.": a chart that grows with each number said. It could open on a stage photo the same way. | real capture |
-| 45–53 s | The board on the left, the OpenUI Lang that draws it streaming on the right. | real capture of the stream |
-| 53–60 s | outdraw, one line, "rendered with OpenUI · built for Burn the Chat". | motion |
+| 0–2.5 s | «class.» over a photo of a teacher at an empty chalkboard. "Okay. Today: how a bot fixes its own code." | generated photo |
+| 2.5–5.5 s | Push into the board; match cut on «code» to outdraw's dark board. | motion, then real capture |
+| 5.5–16 s | The loop draws itself; the camera follows each stroke. | real capture |
+| 16–24 s | "…or it gives up after five tries." The same scene gains a five-try branch (`EVOLVE`). | real capture |
+| 24–30 s | "Um… hold on." The board holds (`WAIT`) and a Profe cue appears. | real capture (mic) |
+| 30–33 s | «friends.» over a Discord-style call; the board is the shared screen. | motion around a real capture |
+| 33–39 s | Into the share: a receipt, then a meme. | real capture (browser mic) |
+| 39–45 s | «pitch.» over a stage photo, then a chart that grows with each number. | generated photo, then real capture |
+| 45–53 s | The board on the left, its OpenUI Lang streaming on the right. | real capture of the stream |
+| 53–60 s | outdraw · talk. it draws. · rendered with OpenUI · built for Burn the Chat | motion |
+
+The earlier directions (A, B, C and the first sketch of D) are in [directions.html](directions.html).
 
 ## The match cut
 
