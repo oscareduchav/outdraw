@@ -43,6 +43,8 @@ const gateDecision = ref(null)
 const loggedDecisions = ref(0)
 const whisperCue = ref(null)
 
+// Speech is transcribed in Spanish unless the page is opened with e.g. `?lang=en-US`.
+const speechLang = new URLSearchParams(window.location.search).get('lang') || 'es-ES'
 let micSession = null
 let micBusy = false
 let micWork = Promise.resolve()
@@ -346,7 +348,7 @@ async function toggleMic() {
       return
     }
     const options = {
-      lang: 'es-ES',
+      lang: speechLang,
       onLevel: (lvl) => (micLevel.value = lvl),
       onInterim: (txt) => (interim.value = txt),
       onFinal: onVoice,

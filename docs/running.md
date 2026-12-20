@@ -17,7 +17,7 @@ This repository contains the app at the root and a separate landing page in `app
 Run the landing with `npm run dev:landing` (port 5174); `npm run build` builds both projects,
 and `npm run build:landing` builds only the landing.
 
-For voice, outdraw uses a Whisper server at `WHISPER_URL` (not included in this repo) that answers `GET /health` and `POST /transcribe?lang=es` with `{"text": "..."}`. Without one, the mic falls back to the browser's `SpeechRecognition`.
+For voice, outdraw uses a Whisper server at `WHISPER_URL` (not included in this repo) that answers `GET /health` and `POST /transcribe?lang=es` with `{"text": "..."}`. Without one, the mic falls back to the browser's `SpeechRecognition`. Speech is transcribed in Spanish; open the app with `?lang=en-US` to speak English.
 The browser-call mode requires Whisper and a browser that can share the selected tab's audio.
 
 Without the downloaded models everything still works: the gate uses its text rules and memes are matched by keywords.
