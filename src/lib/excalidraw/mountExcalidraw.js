@@ -1,6 +1,7 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import '@excalidraw/excalidraw/index.css'
+import { routeEdges } from './routeEdges.js'
 
 if (typeof window !== 'undefined' && !window.EXCALIDRAW_ASSET_PATH) {
   window.EXCALIDRAW_ASSET_PATH = '/'
@@ -69,73 +70,35 @@ export function buildGraphSkeletons(nodes = [], edges = [], direction = 'LR') {
     })
   })
 
-  ;(Array.isArray(edges) ? edges : []).forEach((edge, i) => {
-    const start = posById.get(String(edge?.from || ''))
-    const end = posById.get(String(edge?.to || ''))
-    if (!start || !end) return
+  const edgeList = Array.isArray(edges) ? edges : []
+  const routes = routeEdges([...posById.values()], edgeList, {
+    cols,
+    rows: Math.ceil(list.length / cols),
+    cellW: 264,
+    cellH: 128,
+    gapX,
+    gapY,
+  })
 
-    const pad = 6
-    let startX
-    let startY
-    let endX
-    let endY
-    let points
-
-    if (isRow && start.row === end.row && end.col > start.col) {
-      startX = start.x + start.width + pad
-      startY = start.y + start.height / 2
-      endX = end.x - pad
-      endY = end.y + end.height / 2
-      points = [
-        [0, 0],
-        [endX - startX, endY - startY],
-      ]
-    } else if (isRow && start.row === end.row && end.col < start.col) {
-      // Loop-back arc under boxes so backward arrows never cut through middle nodes.
-      startX = start.x + start.width / 2
-      startY = start.y + start.height + pad
-      endX = end.x + end.width / 2
-      endY = end.y + end.height + pad
-      const dx = endX - startX
-      points = [
-        [0, 0],
-        [dx / 2, 68],
-        [dx, endY - startY],
-      ]
-    } else if (!isRow && end.row > start.row) {
-      startX = start.x + start.width / 2
-      startY = start.y + start.height + pad
-      endX = end.x + end.width / 2
-      endY = end.y - pad
-      points = [
-        [0, 0],
-        [endX - startX, endY - startY],
-      ]
-    } else {
-      startX = start.x + start.width / 2
-      startY = start.y - pad
-      endX = end.x + end.width / 2
-      endY = end.y - pad
-      const dx = endX - startX
-      points = [
-        [0, 0],
-        [dx / 2, -54],
-        [dx, endY - startY],
-      ]
-    }
-
+  routes.forEach((route, i) => {
+    if (!route) return
+    const label = edgeList[i].label
+    const [startX, startY] = route[0]
+    const xs = route.map(([x]) => x)
+    const ys = route.map(([, y]) => y)
     skeletons.push({
       id: `edge_${i}`,
       type: 'arrow',
       x: startX,
       y: startY,
-      width: Math.abs(endX - startX) || 1,
-      height: Math.abs(endY - startY) || 1,
-      roundness: { type: 2 },
+      width: Math.max(...xs) - Math.min(...xs) || 1,
+      height: Math.max(...ys) - Math.min(...ys) || 1,
+      // Excalidraw's curve overshoots the corners and would leave the gap between boxes.
+      roundness: null,
       strokeWidth: 2,
       roughness: 1,
-      label: edge?.label ? { text: String(edge.label), fontSize: 13 } : undefined,
-      points,
+      label: label ? { text: String(label), fontSize: 13 } : undefined,
+      points: route.map(([x, y]) => [x - startX, y - startY]),
     })
   })
 

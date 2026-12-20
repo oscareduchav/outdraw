@@ -90,3 +90,52 @@ m = AlignmentMatrix("m", ["x1", "x2", "x3"], ["y1", "y2", "y3"], [{label: "a"}, 
     ['x1', 'x2', 'x3', 'y1', 'y2', 'y3'],
   )
 })
+
+test('sketch arrows never run over a box', async () => {
+  const { buildGraphSkeletons } = await vite.ssrLoadModule('/src/lib/excalidraw/mountExcalidraw.js')
+  const graph = (kinds, edges, direction) => ({
+    nodes: Object.entries(kinds).map(([id, kind]) => ({ id, label: id, kind })),
+    edges: edges.map(([from, to, label]) => ({ from, to, label })),
+    direction,
+  })
+  const graphs = [
+    // Both class boards drew arrows over their own labels before routing existed.
+    graph({ run: 'box', broke: 'diamond', read: 'box', decide: 'box', works: 'ellipse' }, [
+      ['run', 'broke'], ['broke', 'read', 'Yes'], ['read', 'decide'], ['decide', 'run', 'Try again'], ['broke', 'works', 'No'],
+    ]),
+    graph({ run: 'box', pass: 'diamond', ok: 'ellipse', cap: 'diamond', stop: 'ellipse', read: 'box', decide: 'box' }, [
+      ['run', 'pass'], ['pass', 'ok', 'Yes'], ['pass', 'cap', 'No'], ['cap', 'stop', 'Yes'], ['cap', 'read', 'No'], ['read', 'decide'], ['decide', 'run', 'Try again'],
+    ]),
+    graph({ run: 'box', pass: 'diamond', cap: 'diamond', read: 'box', edit: 'box', ok: 'ellipse', stop: 'ellipse' }, [
+      ['run', 'pass'], ['pass', 'ok', 'Yes'], ['pass', 'cap', 'No'], ['cap', 'read', 'No'], ['cap', 'stop', 'Yes'], ['read', 'edit'], ['edit', 'run', 'Try again'],
+    ]),
+    graph({ a: 'box', b: 'diamond', c: 'ellipse', d: 'box' }, [['a', 'b'], ['b', 'c'], ['c', 'd'], ['d', 'a', 'again'], ['a', 'c']], 'TB'),
+  ]
+  for (const { nodes, edges, direction } of graphs) {
+    const skeletons = buildGraphSkeletons(nodes, edges, direction)
+    const boxes = skeletons.filter((s) => s.type !== 'arrow')
+    const arrows = skeletons.filter((s) => s.type === 'arrow')
+    assert.equal(arrows.length, edges.length)
+    for (const arrow of arrows) {
+      const points = arrow.points.map(([x, y]) => [x + arrow.x, y + arrow.y])
+      for (let i = 1; i < points.length; i++) {
+        const [a, b] = [points[i - 1], points[i]]
+        for (const box of boxes) {
+          const over =
+            Math.max(a[0], b[0]) > box.x && Math.min(a[0], b[0]) < box.x + box.width &&
+            Math.max(a[1], b[1]) > box.y && Math.min(a[1], b[1]) < box.y + box.height
+          assert.ok(!over, `${arrow.id} runs over ${box.id}`)
+        }
+      }
+      // An arrow has to leave its box, not slide along its edge.
+      const edge = edges[Number(arrow.id.slice('edge_'.length))]
+      const ends = [[edge.from, points[0], points[1]], [edge.to, points.at(-1), points.at(-2)]]
+      for (const [id, tip, next] of ends) {
+        const box = boxes.find((b) => b.id === id)
+        const away = [tip[0] - (box.x + box.width / 2), tip[1] - (box.y + box.height / 2)]
+        assert.ok(away[0] * (next[0] - tip[0]) + away[1] * (next[1] - tip[1]) > 0, `${arrow.id} slides along ${id}`)
+      }
+    }
+  }
+  assert.equal(buildGraphSkeletons([{ id: 'a' }], [{ from: 'a', to: 'missing' }]).length, 1)
+})
